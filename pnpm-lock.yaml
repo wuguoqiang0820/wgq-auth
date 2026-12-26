@@ -1,0 +1,13 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    devDependencies:
+      '@wgq/workbench-ui':
+        specifier: link:../workbench-ui-kit
+        version: link:../workbench-ui-kit

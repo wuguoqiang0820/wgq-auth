@@ -1,0 +1,5 @@
+# Bundle patch: mount @wgq/dsh-auth host plugin lazily (zero boot overhead).
+- insert:
+    - id: wgq-auth
+      name: '@wgq/dsh-auth'
+      config: {}

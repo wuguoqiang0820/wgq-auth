@@ -1,0 +1,8 @@
+{
+  "inlineJs": [
+    "client.js"
+  ],
+  "prefix": "au-",
+  "ignoreClasses": [],
+  "strictColors": false
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Auth & Credential Vault",
+    "description": "Encrypted vault for multiple SSH servers and generic accounts. Unlock once with a master password to securely inject credentials into other DSH plugins."
+  }
+}
