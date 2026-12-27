@@ -1,15 +1,17 @@
 /**
  * @wgq/dsh-auth — DSH Web Client half (lazy-CJS, zero external dependencies).
  *
+ * - Authenticated via official DSH Account (`ctx.accountSignIn` / `ctx.deepseekAccount`).
+ * - Magpie-style in-panel GitHub Private Repository & PAT Token authorization settings.
+ * - Strong encryption (`scrypt N=65536 + HKDF-SHA256 + AES-256-GCM + AAD`) stored in a verified PRIVATE GitHub repo.
  * - Styled natively with `@wgq/workbench-ui` tokens + automatic `--dsw-alias-*` DSH host bridge.
- * - Zero boot overhead: CSS & API calls only run when the user opens the panel.
- * - Zero plaintext secret rendering: forms submit secrets write-only; responses carry summaries only.
+ * - Zero boot overhead & zero plaintext secret rendering.
  */
 window.__ModuleLoader__.load({
   id: '@wgq/dsh-auth',
   factory: (require) => {
     const React = require('react');
-    const { useCallback, useEffect, useMemo, useState } = React;
+    const { useCallback, useEffect, useMemo, useRef, useState } = React;
     const h = React.createElement;
 
     const PKG_NAME = '@wgq/dsh-auth';
@@ -17,6 +19,10 @@ window.__ModuleLoader__.load({
     const PANEL_LABEL = '凭据中心';
     const STYLE_ID = 'wgq-auth-workbench-css';
     const API_BASE = '/auth/api';
+    const FINE_GRAINED_PAT_URL = 'https://github.com/settings/personal-access-tokens/new';
+    const CLASSIC_PAT_URL = 'https://github.com/settings/tokens/new?scopes=repo&description=DSH%20Auth%20Vault';
+
+    let activeClientCtx = null;
 
     /* @workbench-css */
     const CSS = `
@@ -149,7 +155,7 @@ window.__ModuleLoader__.load({
 }
 
 .au-wrap {
-  max-width: 1060px;
+  max-width: 1080px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -204,6 +210,89 @@ window.__ModuleLoader__.load({
   flex-wrap: wrap;
 }
 
+.au-user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 999px;
+  background: var(--wb-surface-1);
+  border: 1px solid var(--wb-border-1);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--wb-text-1);
+  max-width: 220px;
+}
+
+.au-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--wb-brand-soft);
+  color: var(--wb-brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.au-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.au-user-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.au-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 15px;
+  border-radius: var(--wb-radius-lg);
+  border: 1px solid var(--wb-border-1);
+  background: var(--wb-surface-1);
+}
+
+.au-banner-warn {
+  background: var(--wb-warn-soft);
+  border-color: var(--wb-warn);
+}
+
+.au-banner-err {
+  background: var(--wb-err-soft);
+  border-color: var(--wb-err);
+}
+
+.au-banner-ok {
+  background: var(--wb-ok-soft);
+  border-color: var(--wb-ok);
+}
+
+.au-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.au-banner-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--wb-text-1);
+}
+
 .au-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -240,6 +329,9 @@ window.__ModuleLoader__.load({
   margin-top: 3px;
   font-size: 11.5px;
   color: var(--wb-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .au-dot {
@@ -331,7 +423,7 @@ window.__ModuleLoader__.load({
 }
 
 .au-gate-card {
-  max-width: 480px;
+  max-width: 540px;
   width: 100%;
   margin: 24px auto;
   background: var(--wb-card-bg);
@@ -341,7 +433,19 @@ window.__ModuleLoader__.load({
   box-shadow: var(--wb-shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+}
+
+.au-gate-points {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface-2);
+  border: 1px solid var(--wb-border-1);
+  font-size: 12.5px;
+  color: var(--wb-text-2);
 }
 
 .au-toolbar {
@@ -383,6 +487,12 @@ window.__ModuleLoader__.load({
   box-shadow: 0 0 0 2px var(--wb-focus-ring);
 }
 
+.au-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .au-textarea {
   min-height: 92px;
   resize: vertical;
@@ -415,6 +525,7 @@ window.__ModuleLoader__.load({
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
+  text-decoration: none;
   transition: background 0.14s, border-color 0.14s, opacity 0.14s;
 }
 
@@ -453,6 +564,24 @@ window.__ModuleLoader__.load({
   padding: 4px 9px;
   font-size: 12px;
   border-radius: var(--wb-radius-xs);
+}
+
+.au-link-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+.au-link {
+  color: var(--wb-brand);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.au-link:hover {
+  text-decoration: underline;
 }
 
 .au-pill {
@@ -542,6 +671,7 @@ window.__ModuleLoader__.load({
   font-family: var(--wb-mono);
   font-size: 12.5px;
   color: var(--wb-text-2);
+  word-break: break-all;
 }
 
 .au-pills-row {
@@ -574,6 +704,38 @@ window.__ModuleLoader__.load({
   padding: 10px 12px;
   font-size: 12.5px;
   color: var(--wb-text-2);
+}
+
+.au-code-box {
+  flex: 1;
+  min-width: 220px;
+  background: var(--wb-surface-2);
+  border: 1px solid var(--wb-border-1);
+  border-radius: var(--wb-radius-sm);
+  padding: 8px 11px;
+  font-family: var(--wb-mono);
+  font-size: 12.5px;
+  color: var(--wb-text-1);
+  word-break: break-all;
+}
+
+.au-details {
+  border: 1px solid var(--wb-border-1);
+  border-radius: var(--wb-radius-md);
+  padding: 10px 12px;
+  background: var(--wb-surface-2);
+}
+
+.au-details-summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--wb-text-2);
+  user-select: none;
+}
+
+.au-details-body {
+  margin-top: 12px;
 }
 
 .au-term {
@@ -672,6 +834,7 @@ window.__ModuleLoader__.load({
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .au-check-row {
@@ -756,6 +919,7 @@ window.__ModuleLoader__.load({
   font-size: 13px;
   font-weight: 600;
   color: var(--wb-text-1);
+  max-width: min(460px, calc(100vw - 36px));
 }
 
 .au-toast-ok {
@@ -796,6 +960,9 @@ window.__ModuleLoader__.load({
   }
   .au-search {
     max-width: 100%;
+  }
+  .au-input-row {
+    flex-wrap: wrap;
   }
   .au-modal-mask {
     align-items: flex-end;
@@ -841,15 +1008,16 @@ window.__ModuleLoader__.load({
         const err = new Error(data.error || `请求失败 (${res.status})`);
         err.code = data.code || '';
         err.status = res.status;
+        err.conflict = Boolean(data.conflict);
         throw err;
       }
       return data;
     }
 
     function formatRemaining(expiresAt, nowMs) {
-      if (!expiresAt) return '未解锁';
+      if (!expiresAt) return '跟随 DSH 账号';
       const diff = Math.max(0, Math.floor((expiresAt - nowMs) / 1000));
-      if (diff <= 0) return '即将锁定';
+      if (diff <= 0) return '即将暂停';
       const mins = Math.floor(diff / 60);
       const secs = diff % 60;
       if (mins >= 60) {
@@ -991,7 +1159,7 @@ window.__ModuleLoader__.load({
 
     function DetailBadge({ subject } = {}) {
       if (subject && (subject.kind !== 'bundle' || subject.pkg?.name !== PKG_NAME)) return null;
-      return h('span', { className: 'au-badge-pill' }, 'AES-256-GCM · wgqAuth v1');
+      return h('span', { className: 'au-badge-pill' }, 'DSH 账号 · GitHub 私库强加密');
     }
 
     function AuthWorkbenchPanel() {
@@ -1000,16 +1168,15 @@ window.__ModuleLoader__.load({
       const [loading, setLoading] = useState(true);
       const [busy, setBusy] = useState(false);
       const [status, setStatus] = useState(null);
+      const [dshAccount, setDshAccount] = useState(null);
+      const [githubSync, setGithubSync] = useState(null);
+      const [legacyVault, setLegacyVault] = useState({ available: false });
       const [sshHosts, setSshHosts] = useState([]);
       const [accounts, setAccounts] = useState([]);
       const [audit, setAudit] = useState([]);
       const [tab, setTab] = useState('ssh');
       const [nowMs, setNowMs] = useState(() => Date.now());
       const [toast, setToast] = useState(null);
-
-      // Gate form
-      const [masterPw, setMasterPw] = useState('');
-      const [masterPwConfirm, setMasterPwConfirm] = useState('');
 
       // Filters
       const [sshQuery, setSshQuery] = useState('');
@@ -1022,9 +1189,58 @@ window.__ModuleLoader__.load({
       const [importModal, setImportModal] = useState(null);
       const [probeLog, setProbeLog] = useState(null);
 
+      // GitHub Private Repo & Token (Magpie-style) form
+      const [ghForm, setGhForm] = useState({
+        repoUrl: '',
+        token: '',
+        clearToken: false,
+        passphrase: '',
+        showPassphrase: false,
+        branch: 'main',
+        filePath: 'vault.enc.json',
+        apiBaseUrl: 'https://api.github.com',
+        proxy: '',
+        autoSyncOnWrite: true,
+        autoPullOnOpen: true,
+      });
+      const [ghTestResult, setGhTestResult] = useState(null);
+      const [syncConflict, setSyncConflict] = useState(false);
+
       // Security tab forms
-      const [policyDraft, setPolicyDraft] = useState({ autoLockMinutes: 30, lockOnIdle: true, allowAgentResolve: false });
-      const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      const [policyDraft, setPolicyDraft] = useState({
+        autoAuthorizeWithDshAccount: true,
+        autoLockMinutes: 0,
+        lockOnIdle: true,
+        allowAgentResolve: false,
+      });
+      const [rotateForm, setRotateForm] = useState({ newPassphrase: '', confirmPassphrase: '', show: false });
+      const [legacyPw, setLegacyPw] = useState('');
+
+      // DSH Environment Snapshot & One-Click Restore state
+      const [envLoading, setEnvLoading] = useState(false);
+      const [envLocal, setEnvLocal] = useState(null);
+      const [envSyncState, setEnvSyncState] = useState(null);
+      const [envBackups, setEnvBackups] = useState([]);
+      const [envBootstrapCmd, setEnvBootstrapCmd] = useState('dsh plugin --profile web add github:wuguoqiang0820/wgq-auth');
+      const [envPushOpts, setEnvPushOpts] = useState({
+        includePlugins: true,
+        includeConfigs: true,
+        includeCredentialRefs: true,
+        sourceOverrides: {},
+      });
+      const [restorePlan, setRestorePlan] = useState(null);
+      const [restoreOpts, setRestoreOpts] = useState({
+        restorePlugins: true,
+        restoreConfigs: true,
+        restoreSettingsYaml: true,
+        restoreCredentialRefs: true,
+        pinCommits: true,
+        selectedPlugins: [],
+        selectedRefKeys: [],
+      });
+      const [restoreLog, setRestoreLog] = useState(null);
+
+      const autoPulledRef = useRef(false);
 
       const notify = useCallback((type, text) => {
         setToast({ type, text, id: Date.now() });
@@ -1032,87 +1248,127 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         if (!toast) return undefined;
-        const t = setTimeout(() => setToast(null), 3600);
+        const t = setTimeout(() => setToast(null), 4000);
         return () => clearTimeout(t);
       }, [toast]);
 
-      const loadOverview = useCallback(async ({ silent = false } = {}) => {
+      const hydrateFromOverview = useCallback((data, { preserveGhSecrets = true } = {}) => {
+        setStatus(data.status || null);
+        setDshAccount(data.dshAccount || data.status?.dshAccount || null);
+        setGithubSync(data.githubSync || null);
+        setLegacyVault(data.legacyVault || { available: false });
+        setSshHosts(Array.isArray(data.sshHosts) ? data.sshHosts : []);
+        setAccounts(Array.isArray(data.accounts) ? data.accounts : []);
+        setAudit(Array.isArray(data.audit) ? data.audit : []);
+
+        if (data.status?.policy) {
+          setPolicyDraft({
+            autoAuthorizeWithDshAccount: data.status.policy.autoAuthorizeWithDshAccount !== false,
+            autoLockMinutes: Number(data.status.policy.autoLockMinutes || 0),
+            lockOnIdle: Boolean(data.status.policy.lockOnIdle),
+            allowAgentResolve: Boolean(data.status.policy.allowAgentResolve),
+          });
+        }
+        if (data.githubSync) {
+          setGhForm((prev) => ({
+            ...prev,
+            repoUrl: data.githubSync.repoUrl || '',
+            branch: data.githubSync.branch || 'main',
+            filePath: data.githubSync.filePath || 'vault.enc.json',
+            apiBaseUrl: data.githubSync.apiBaseUrl || 'https://api.github.com',
+            proxy: data.githubSync.proxy || '',
+            autoSyncOnWrite: data.githubSync.autoSyncOnWrite !== false,
+            autoPullOnOpen: data.githubSync.autoPullOnOpen !== false,
+            ...(preserveGhSecrets ? {} : { token: '', clearToken: false, passphrase: '', showPassphrase: false }),
+          }));
+        }
+      }, []);
+
+      const loadOverview = useCallback(async ({ silent = false, preserveGhSecrets = true } = {}) => {
         if (!silent) setLoading(true);
         try {
           const data = await apiFetch('/overview');
-          setStatus(data.status || null);
-          setSshHosts(Array.isArray(data.sshHosts) ? data.sshHosts : []);
-          setAccounts(Array.isArray(data.accounts) ? data.accounts : []);
-          setAudit(Array.isArray(data.audit) ? data.audit : []);
-          if (data.status?.policy) {
-            setPolicyDraft({
-              autoLockMinutes: data.status.policy.autoLockMinutes || 30,
-              lockOnIdle: Boolean(data.status.policy.lockOnIdle),
-              allowAgentResolve: Boolean(data.status.policy.allowAgentResolve),
-            });
-          }
+          hydrateFromOverview(data, { preserveGhSecrets });
+          return data;
         } catch (err) {
           notify('err', err.message || '加载凭据中心状态失败');
+          return null;
         } finally {
           if (!silent) setLoading(false);
         }
-      }, [notify]);
+      }, [hydrateFromOverview, notify]);
 
       useEffect(() => {
-        loadOverview();
+        loadOverview({ preserveGhSecrets: false });
+      }, [loadOverview]);
+
+      // Background auto-pull once when entering panel if GitHub private repo is configured & autoPullOnOpen is on
+      useEffect(() => {
+        if (autoPulledRef.current) return;
+        if (!status?.unlocked || !githubSync?.ready || !githubSync?.autoPullOnOpen) return;
+        autoPulledRef.current = true;
+        void apiFetch('/github/sync', {
+          method: 'POST',
+          body: JSON.stringify({ mode: 'pull-if-newer' }),
+        }).then((res) => {
+          hydrateFromOverview(res);
+          if (res.sync?.direction === 'pull' || res.sync?.direction === 'merge') {
+            notify('ok', `已自动从 GitHub 私有仓库同步最新加密凭据 (rev ${res.sync.revision})`);
+          }
+        }).catch(() => {
+          // Silent background check; user can trigger manual sync for details
+        });
+      }, [status?.unlocked, githubSync?.ready, githubSync?.autoPullOnOpen, hydrateFromOverview, notify]);
+
+      // Subscribe to native DSH client account-ui changes so login/logout updates this panel immediately
+      useEffect(() => {
+        const clientCtx = activeClientCtx;
+        if (!clientCtx || typeof clientCtx.on !== 'function') return undefined;
+        let dispose;
+        try {
+          dispose = clientCtx.on('account-ui/change', () => {
+            autoPulledRef.current = false;
+            void loadOverview({ silent: true, preserveGhSecrets: true });
+          });
+        } catch {
+          return undefined;
+        }
+        return () => {
+          if (typeof dispose === 'function') dispose();
+        };
       }, [loadOverview]);
 
       useEffect(() => {
-        if (!status?.unlocked && !(status?.backoffRemainingMs > 0)) return undefined;
+        if (!status?.unlocked || !status?.expiresAt) return undefined;
         const timer = setInterval(() => setNowMs(Date.now()), 1000);
         return () => clearInterval(timer);
-      }, [status?.unlocked, status?.backoffRemainingMs]);
+      }, [status?.unlocked, status?.expiresAt]);
 
-      const handleInit = async (e) => {
-        e.preventDefault();
-        if (masterPw.length < 8) {
-          notify('err', '主密码长度至少为 8 位');
-          return;
+      const openDshSignIn = () => {
+        const signInSvc = typeof activeClientCtx?.get === 'function' ? activeClientCtx.get('accountSignIn') : null;
+        if (signInSvc && typeof signInSvc.open === 'function') {
+          try {
+            signInSvc.open();
+            return;
+          } catch (err) {
+            notify('err', err?.message || '无法拉起 DSH 登录弹窗');
+            return;
+          }
         }
-        if (masterPw !== masterPwConfirm) {
-          notify('err', '两次输入的主密码不一致');
-          return;
-        }
-        setBusy(true);
-        try {
-          await apiFetch('/vault/init', {
-            method: 'POST',
-            body: JSON.stringify({ masterPassword: masterPw }),
-          });
-          setMasterPw('');
-          setMasterPwConfirm('');
-          notify('ok', '凭据中心初始化完成，已自动登录解锁');
-          await loadOverview({ silent: true });
-        } catch (err) {
-          notify('err', err.message);
-        } finally {
-          setBusy(false);
-        }
+        notify('err', '请点击左下角侧边栏的 DSH 账号菜单完成登录，随后点击「刷新状态」');
       };
 
-      const handleUnlock = async (e) => {
-        e.preventDefault();
-        if (!masterPw) {
-          notify('err', '请输入主密码');
-          return;
-        }
+      const handleAuthorizeWithDsh = async () => {
         setBusy(true);
         try {
-          await apiFetch('/vault/unlock', {
+          const res = await apiFetch('/auth/authorize', {
             method: 'POST',
-            body: JSON.stringify({ masterPassword: masterPw }),
+            body: JSON.stringify({ autoPull: true }),
           });
-          setMasterPw('');
-          notify('ok', '已解锁凭据中心，支持注入的插件现可直接选用凭证');
-          await loadOverview({ silent: true });
+          hydrateFromOverview(res);
+          notify('ok', '已通过 DSH 账号恢复授权，其他插件现可按需注入凭据');
         } catch (err) {
           notify('err', err.message);
-          await loadOverview({ silent: true });
         } finally {
           setBusy(false);
         }
@@ -1121,15 +1377,33 @@ window.__ModuleLoader__.load({
       const handleLock = async () => {
         setBusy(true);
         try {
-          await apiFetch('/vault/lock', { method: 'POST', body: '{}' });
+          await apiFetch('/auth/lock', { method: 'POST', body: '{}' });
           setProbeLog(null);
-          notify('ok', '已锁定并清空内存密钥');
+          notify('ok', '已暂停跨插件授权并清空内存密钥');
           await loadOverview({ silent: true });
         } catch (err) {
           notify('err', err.message);
         } finally {
           setBusy(false);
         }
+      };
+
+      const reportWriteSync = (baseMsg, sync) => {
+        if (sync?.attempted) {
+          if (sync.ok) {
+            setSyncConflict(false);
+            notify('ok', `${baseMsg}，并已强加密推送至 GitHub 私有仓库`);
+            return;
+          }
+          if (sync.conflict) {
+            setSyncConflict(true);
+            notify('err', `${baseMsg}（已本地保存），但 GitHub 远端存在冲突，请在「GitHub 私库同步」中合并`);
+            return;
+          }
+          notify('err', `${baseMsg}（已本地保存），GitHub 推送失败：${sync.error || '网络异常'}`);
+          return;
+        }
+        notify('ok', baseMsg);
       };
 
       const saveSshHost = async (e) => {
@@ -1158,14 +1432,11 @@ window.__ModuleLoader__.load({
             clearPassphrase: sshModal.clearPassphrase,
             clearSudoPassword: sshModal.clearSudoPassword,
           };
-          if (sshModal.id) {
-            await apiFetch(`/ssh/${sshModal.id}`, { method: 'PATCH', body: JSON.stringify(payload) });
-            notify('ok', '已更新 SSH 服务器配置');
-          } else {
-            await apiFetch('/ssh', { method: 'POST', body: JSON.stringify(payload) });
-            notify('ok', '已添加 SSH 服务器');
-          }
+          const res = sshModal.id
+            ? await apiFetch(`/ssh/${sshModal.id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+            : await apiFetch('/ssh', { method: 'POST', body: JSON.stringify(payload) });
           setSshModal(null);
+          reportWriteSync(sshModal.id ? '已更新 SSH 服务器' : '已添加 SSH 服务器', res.sync);
           await loadOverview({ silent: true });
         } catch (err) {
           notify('err', err.message);
@@ -1218,8 +1489,8 @@ window.__ModuleLoader__.load({
       const setDefaultSsh = async (item) => {
         setBusy(true);
         try {
-          await apiFetch(`/ssh/${item.id}`, { method: 'PATCH', body: JSON.stringify({ isDefault: true }) });
-          notify('ok', `已将「${item.name}」设为默认 SSH 主机`);
+          const res = await apiFetch(`/ssh/${item.id}`, { method: 'PATCH', body: JSON.stringify({ isDefault: true }) });
+          reportWriteSync(`已将「${item.name}」设为默认 SSH 主机`, res.sync);
           await loadOverview({ silent: true });
         } catch (err) {
           notify('err', err.message);
@@ -1232,8 +1503,8 @@ window.__ModuleLoader__.load({
         if (!window.confirm(`确认删除 SSH 主机「${item.name}」？`)) return;
         setBusy(true);
         try {
-          await apiFetch(`/ssh/${item.id}`, { method: 'DELETE' });
-          notify('ok', `已删除「${item.name}」`);
+          const res = await apiFetch(`/ssh/${item.id}`, { method: 'DELETE' });
+          reportWriteSync(`已删除「${item.name}」`, res.sync);
           await loadOverview({ silent: true });
         } catch (err) {
           notify('err', err.message);
@@ -1269,7 +1540,7 @@ window.__ModuleLoader__.load({
             body: JSON.stringify({ items: selected }),
           });
           setImportModal(null);
-          notify('ok', `已导入 ${(res.imported || []).length} 台 SSH 主机`);
+          reportWriteSync(`已导入 ${(res.imported || []).length} 台 SSH 主机`, res.sync);
           await loadOverview({ silent: true });
         } catch (err) {
           notify('err', err.message);
@@ -1300,14 +1571,11 @@ window.__ModuleLoader__.load({
             clearPassword: accModal.clearPassword,
             clearToken: accModal.clearToken,
           };
-          if (accModal.id) {
-            await apiFetch(`/accounts/${accModal.id}`, { method: 'PATCH', body: JSON.stringify(payload) });
-            notify('ok', '已更新通用账号');
-          } else {
-            await apiFetch('/accounts', { method: 'POST', body: JSON.stringify(payload) });
-            notify('ok', '已添加通用账号');
-          }
+          const res = accModal.id
+            ? await apiFetch(`/accounts/${accModal.id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+            : await apiFetch('/accounts', { method: 'POST', body: JSON.stringify(payload) });
           setAccModal(null);
+          reportWriteSync(accModal.id ? '已更新通用账号' : '已添加通用账号', res.sync);
           await loadOverview({ silent: true });
         } catch (err) {
           notify('err', err.message);
@@ -1319,8 +1587,8 @@ window.__ModuleLoader__.load({
       const setDefaultAccount = async (item) => {
         setBusy(true);
         try {
-          await apiFetch(`/accounts/${item.id}`, { method: 'PATCH', body: JSON.stringify({ isDefault: true }) });
-          notify('ok', `已将「${item.name}」设为 ${item.service} 默认账号`);
+          const res = await apiFetch(`/accounts/${item.id}`, { method: 'PATCH', body: JSON.stringify({ isDefault: true }) });
+          reportWriteSync(`已将「${item.name}」设为 ${item.service} 默认账号`, res.sync);
           await loadOverview({ silent: true });
         } catch (err) {
           notify('err', err.message);
@@ -1333,10 +1601,158 @@ window.__ModuleLoader__.load({
         if (!window.confirm(`确认删除账号「${item.name}」？`)) return;
         setBusy(true);
         try {
-          await apiFetch(`/accounts/${item.id}`, { method: 'DELETE' });
-          notify('ok', `已删除「${item.name}」`);
+          const res = await apiFetch(`/accounts/${item.id}`, { method: 'DELETE' });
+          reportWriteSync(`已删除「${item.name}」`, res.sync);
           await loadOverview({ silent: true });
         } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      // ---- Magpie-style GitHub Private Repo & Token handlers ----
+      const handleTestGitHub = async () => {
+        setBusy(true);
+        try {
+          const res = await apiFetch('/github/test', {
+            method: 'POST',
+            body: JSON.stringify({
+              repoUrl: ghForm.repoUrl,
+              token: ghForm.token,
+              branch: ghForm.branch,
+              filePath: ghForm.filePath,
+              apiBaseUrl: ghForm.apiBaseUrl,
+              proxy: ghForm.proxy,
+            }),
+          });
+          setGhTestResult(res.result || null);
+          if (res.result?.ok) {
+            notify('ok', res.result.message || 'GitHub 私有仓库与 Token 检测通过');
+          } else {
+            notify('err', res.result?.error || '检测未通过');
+          }
+        } catch (err) {
+          setGhTestResult({ ok: false, error: err.message, errorCode: err.code });
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const handleCreatePrivateRepo = async () => {
+        setBusy(true);
+        try {
+          const res = await apiFetch('/github/create-repo', {
+            method: 'POST',
+            body: JSON.stringify({
+              repoUrl: ghForm.repoUrl,
+              token: ghForm.token,
+              apiBaseUrl: ghForm.apiBaseUrl,
+              proxy: ghForm.proxy,
+            }),
+          });
+          const created = res.created;
+          if (created?.repoUrl) {
+            setGhForm((f) => ({
+              ...f,
+              repoUrl: created.repoUrl,
+              branch: created.defaultBranch || f.branch,
+            }));
+          }
+          notify('ok', `已创建私有仓库 ${created?.repoUrl || ghForm.repoUrl}，现在可点击保存并同步`);
+          await handleTestGitHub();
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const handleGeneratePassphrase = async (target = 'github') => {
+        setBusy(true);
+        try {
+          const res = await apiFetch('/github/generate-passphrase', { method: 'POST', body: '{}' });
+          if (target === 'rotate') {
+            setRotateForm({ newPassphrase: res.passphrase, confirmPassphrase: res.passphrase, show: true });
+          } else {
+            setGhForm((f) => ({ ...f, passphrase: res.passphrase, showPassphrase: true }));
+          }
+          notify('ok', '已生成高强度随机加密口令，请保存前妥善复制备份以便多设备解密');
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const copyText = async (text, label = '内容') => {
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          notify('ok', `已复制${label}到剪贴板`);
+        } catch {
+          notify('err', `无法自动复制${label}，请手动选中复制`);
+        }
+      };
+
+      const handleSaveGitHubConfig = async (initialAction = '') => {
+        setBusy(true);
+        try {
+          const res = await apiFetch('/github/config', {
+            method: 'PUT',
+            body: JSON.stringify({
+              repoUrl: ghForm.repoUrl,
+              token: ghForm.token,
+              clearToken: ghForm.clearToken,
+              passphrase: ghForm.passphrase,
+              branch: ghForm.branch,
+              filePath: ghForm.filePath,
+              apiBaseUrl: ghForm.apiBaseUrl,
+              proxy: ghForm.proxy,
+              autoSyncOnWrite: ghForm.autoSyncOnWrite,
+              autoPullOnOpen: ghForm.autoPullOnOpen,
+              initialAction,
+            }),
+          });
+          setSyncConflict(false);
+          if (res.verification) setGhTestResult(res.verification);
+          hydrateFromOverview(res, { preserveGhSecrets: false });
+          if (initialAction === 'pull') {
+            notify('ok', `已保存配置并从 GitHub 私有仓库拉取解密成功（rev ${res.sync?.revision ?? 0}）`);
+          } else if (initialAction === 'sync') {
+            notify('ok', `已保存配置并完成 GitHub 私有仓库强加密同步（${res.sync?.direction || 'sync'} · rev ${res.sync?.revision ?? 0}）`);
+          } else {
+            notify('ok', '已保存 GitHub 私有仓库与加密同步配置');
+          }
+        } catch (err) {
+          if (err.conflict) setSyncConflict(true);
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const handleGitHubSync = async (mode = 'sync') => {
+        setBusy(true);
+        try {
+          const res = await apiFetch('/github/sync', {
+            method: 'POST',
+            body: JSON.stringify({ mode }),
+          });
+          setSyncConflict(false);
+          hydrateFromOverview(res);
+          const dirMap = {
+            push: '强加密推送成功',
+            'force-push': '强制加密推送成功',
+            pull: '拉取并解密成功',
+            merge: '智能合并并加密推送成功',
+            'up-to-date': '已是最新版本，无需变更',
+            noop: '远端尚无密文文件',
+          };
+          notify('ok', `GitHub 私有仓库同步完成：${dirMap[res.sync?.direction] || res.sync?.direction || '成功'} (rev ${res.sync?.revision ?? 0})`);
+        } catch (err) {
+          if (err.conflict) setSyncConflict(true);
           notify('err', err.message);
         } finally {
           setBusy(false);
@@ -1348,7 +1764,7 @@ window.__ModuleLoader__.load({
         setBusy(true);
         try {
           await apiFetch('/policy', { method: 'PATCH', body: JSON.stringify(policyDraft) });
-          notify('ok', '已更新安全策略');
+          notify('ok', '已更新安全与授权策略');
           await loadOverview({ silent: true });
         } catch (err) {
           notify('err', err.message);
@@ -1357,27 +1773,48 @@ window.__ModuleLoader__.load({
         }
       };
 
-      const handleChangePassword = async (e) => {
+      const handleRotatePassphrase = async (e) => {
         e.preventDefault();
-        if (pwForm.newPassword.length < 8) {
-          notify('err', '新主密码长度至少为 8 位');
+        if (rotateForm.newPassphrase.length < 8) {
+          notify('err', '新加密口令长度至少为 8 位');
           return;
         }
-        if (pwForm.newPassword !== pwForm.confirmPassword) {
-          notify('err', '两次输入的新主密码不一致');
+        if (rotateForm.newPassphrase !== rotateForm.confirmPassphrase) {
+          notify('err', '两次输入的新加密口令不一致');
           return;
         }
         setBusy(true);
         try {
-          await apiFetch('/vault/change-password', {
+          const res = await apiFetch('/vault/rotate-passphrase', {
             method: 'POST',
-            body: JSON.stringify({
-              currentPassword: pwForm.currentPassword,
-              newPassword: pwForm.newPassword,
-            }),
+            body: JSON.stringify({ newPassphrase: rotateForm.newPassphrase }),
           });
-          setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-          notify('ok', '主密码已轮换并重新加密凭据库');
+          setRotateForm({ newPassphrase: '', confirmPassphrase: '', show: false });
+          reportWriteSync('已轮换仓库加密口令并使用新盐值重加密凭据库', res.sync);
+          await loadOverview({ silent: true });
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const handleImportLegacyVault = async (e) => {
+        e.preventDefault();
+        if (!legacyPw) {
+          notify('err', '请输入旧版主密码');
+          return;
+        }
+        setBusy(true);
+        try {
+          const res = await apiFetch('/vault/import-legacy', {
+            method: 'POST',
+            body: JSON.stringify({ masterPassword: legacyPw }),
+          });
+          setLegacyPw('');
+          hydrateFromOverview(res);
+          const imp = res.imported || {};
+          reportWriteSync(`已导入旧版凭据：SSH ${imp.importedSsh || 0} 台、通用账号 ${imp.importedAccounts || 0} 个`, imp.sync);
         } catch (err) {
           notify('err', err.message);
         } finally {
@@ -1392,6 +1829,149 @@ window.__ModuleLoader__.load({
           await apiFetch('/audit', { method: 'DELETE' });
           notify('ok', '已清空审计日志');
           await loadOverview({ silent: true });
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      // ---- DSH Environment Snapshot & One-Click Restore handlers ----
+      const loadEnvInspect = useCallback(async ({ silent = false } = {}) => {
+        if (!silent) setEnvLoading(true);
+        try {
+          const data = await apiFetch('/env/inspect');
+          setEnvLocal(data.local || null);
+          setEnvSyncState(data.envSyncState || null);
+          setEnvBackups(Array.isArray(data.backups) ? data.backups : []);
+          if (data.bootstrapCommand) setEnvBootstrapCmd(data.bootstrapCommand);
+        } catch (err) {
+          notify('err', err.message || '扫描本机 DSH 环境失败');
+        } finally {
+          if (!silent) setEnvLoading(false);
+        }
+      }, [notify]);
+
+      useEffect(() => {
+        if (tab === 'env' && status?.unlocked && !envLocal && !envLoading) {
+          void loadEnvInspect();
+        }
+      }, [tab, status?.unlocked, envLocal, envLoading, loadEnvInspect]);
+
+      const handlePushDshEnv = async () => {
+        setBusy(true);
+        try {
+          const data = await apiFetch('/env/push', {
+            method: 'POST',
+            body: JSON.stringify(envPushOpts),
+          });
+          setEnvLocal(data.local || envLocal);
+          setEnvSyncState(data.envSyncState || null);
+          setEnvBackups(Array.isArray(data.backups) ? data.backups : envBackups);
+          notify('ok', '已将本机 DSH 插件清单、配置与 API Key 引用强加密推送至 GitHub 私有仓库');
+          await loadOverview({ silent: true });
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const handlePreviewRestore = async () => {
+        setBusy(true);
+        try {
+          const data = await apiFetch('/env/preview-restore', { method: 'POST', body: '{}' });
+          const plan = data.plan || null;
+          setRestorePlan(plan);
+          setEnvLocal(data.local || envLocal);
+          setEnvBackups(Array.isArray(data.backups) ? data.backups : envBackups);
+          if (plan) {
+            const defaultPlugins = [];
+            for (const prof of plan.profiles || []) {
+              for (const p of prof.plugins || []) {
+                if (p.recommendedSelect) defaultPlugins.push(`${prof.name}:${p.name}`);
+              }
+            }
+            const defaultRefs = (plan.credentialRefs || [])
+              .filter((r) => r.recommendedSelect)
+              .map((r) => r.key);
+            setRestoreOpts((prev) => ({
+              ...prev,
+              selectedPlugins: defaultPlugins,
+              selectedRefKeys: defaultRefs,
+            }));
+          }
+          notify('ok', '已从 GitHub 私有仓库拉取解密并生成恢复差异预览（尚未改动本机文件）');
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const toggleRestorePlugin = (compositeKey) => {
+        setRestoreOpts((prev) => {
+          const exists = prev.selectedPlugins.includes(compositeKey);
+          return {
+            ...prev,
+            selectedPlugins: exists
+              ? prev.selectedPlugins.filter((k) => k !== compositeKey)
+              : [...prev.selectedPlugins, compositeKey],
+          };
+        });
+      };
+
+      const toggleRestoreRef = (refKey) => {
+        setRestoreOpts((prev) => {
+          const exists = prev.selectedRefKeys.includes(refKey);
+          return {
+            ...prev,
+            selectedRefKeys: exists
+              ? prev.selectedRefKeys.filter((k) => k !== refKey)
+              : [...prev.selectedRefKeys, refKey],
+          };
+        });
+      };
+
+      const handleExecuteRestore = async () => {
+        if (!restorePlan) return;
+        if (!window.confirm('确认自动备份本机现有 DSH 配置并执行一键恢复？')) return;
+        setBusy(true);
+        try {
+          const data = await apiFetch('/env/restore', {
+            method: 'POST',
+            body: JSON.stringify(restoreOpts),
+          });
+          setRestoreLog(data.result || null);
+          setEnvLocal(data.local || envLocal);
+          setEnvSyncState(data.envSyncState || envSyncState);
+          setEnvBackups(Array.isArray(data.backups) ? data.backups : envBackups);
+          const c = data.result?.counts || {};
+          notify(
+            data.result?.ok ? 'ok' : 'err',
+            data.result?.ok
+              ? `恢复完成：插件 ${c.pluginsInstalled || 0} 个、配置 ${c.configsRestored || 0} 项、API Key ${c.refsRestored || 0} 项（已自动备份）`
+              : `部分步骤失败（失败 ${c.pluginsFailed || 0} 项），请查看下方执行日志，可随时一键回滚`,
+          );
+          await loadOverview({ silent: true });
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const handleRollbackBackup = async (backupId) => {
+        if (!window.confirm(`确认将本机 DSH 配置回滚到备份「${backupId}」？`)) return;
+        setBusy(true);
+        try {
+          const data = await apiFetch('/env/rollback', {
+            method: 'POST',
+            body: JSON.stringify({ backupId }),
+          });
+          setEnvLocal(data.local || envLocal);
+          setEnvBackups(Array.isArray(data.backups) ? data.backups : envBackups);
+          notify('ok', `已成功回滚 ${(data.rollback?.restored || []).length} 个配置文件`);
         } catch (err) {
           notify('err', err.message);
         } finally {
@@ -1425,6 +2005,8 @@ window.__ModuleLoader__.load({
       }, [accounts, accQuery, accServiceFilter]);
 
       const testedOkCount = useMemo(() => sshHosts.filter((x) => x.lastTestOk === true).length, [sshHosts]);
+
+      const dshDisplayName = dshAccount?.name || dshAccount?.contact || dshAccount?.userId || 'DSH 账号';
 
       const renderProbeTerminal = () => {
         if (!probeLog) return null;
@@ -1461,7 +2043,33 @@ window.__ModuleLoader__.load({
       };
 
       const renderGate = () => {
-        const isInit = status?.state === 'uninitialized';
+        const unavailable = status?.state === 'dsh-unavailable';
+        const paused = Boolean(dshAccount?.signedIn && !status?.unlocked);
+
+        if (paused) {
+          return h(
+            'div',
+            { className: 'au-gate-card' },
+            h(
+              'div',
+              { className: 'au-brand-box' },
+              h('div', { className: 'au-logo' }, h(ShieldSvg, { size: 22 })),
+              h(
+                'div',
+                null,
+                h('h2', { className: 'au-card-title' }, '跨插件凭据授权已暂停'),
+                h('p', { className: 'au-sub' }, `当前已登录 DSH 账号「${dshDisplayName}」，内存密钥已清零。点击下方按钮即可立即恢复授权，无需重复输入主密码。`),
+              ),
+            ),
+            h(
+              'div',
+              { className: 'au-actions' },
+              h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy, onClick: handleAuthorizeWithDsh }, busy ? '授权中...' : '使用当前 DSH 账号恢复授权'),
+              h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => loadOverview() }, '刷新状态'),
+            ),
+          );
+        }
+
         return h(
           'div',
           { className: 'au-gate-card' },
@@ -1472,56 +2080,277 @@ window.__ModuleLoader__.load({
             h(
               'div',
               null,
-              h('h2', { className: 'au-card-title' }, isInit ? '初始化凭据与鉴权中心' : '登录解锁凭据中心'),
-              h('p', { className: 'au-sub' }, isInit
-                ? '首次使用请设置主密码。所有 SSH 密码/私钥与账号将使用 scrypt + AES-256-GCM 加密落盘。'
-                : '解锁后，其他支持注入的 DSH 插件（如 RustDesk、FRPDeck）可直接按需选用已保存的 SSH 与通用账号。'),
-            ),
-          ),
-          h(
-            'form',
-            { onSubmit: isInit ? handleInit : handleUnlock, className: 'au-list' },
-            h(
-              'div',
-              { className: 'au-field' },
-              h('label', { className: 'au-label' }, isInit ? '设置主密码（至少 8 位）' : '主密码'),
-              h('input', {
-                type: 'password',
-                className: 'au-input',
-                autoComplete: isInit ? 'new-password' : 'current-password',
-                placeholder: isInit ? '请输入强主密码（至少 8 位）' : '请输入主密码以解锁',
-                value: masterPw,
-                onChange: (e) => setMasterPw(e.target.value),
-              }),
-            ),
-            isInit
-              ? h(
-                  'div',
-                  { className: 'au-field' },
-                  h('label', { className: 'au-label' }, '确认主密码'),
-                  h('input', {
-                    type: 'password',
-                    className: 'au-input',
-                    autoComplete: 'new-password',
-                    placeholder: '请再次输入主密码',
-                    value: masterPwConfirm,
-                    onChange: (e) => setMasterPwConfirm(e.target.value),
-                  }),
-                )
-              : null,
-            status?.backoffRemainingMs > 0
-              ? h('div', { className: 'au-hint' }, `安全限流生效中，请稍候约 ${Math.ceil(status.backoffRemainingMs / 1000)} 秒再试。`)
-              : null,
-            h(
-              'button',
-              { type: 'submit', className: 'au-btn au-btn-primary', disabled: busy },
-              busy ? '处理中...' : (isInit ? '创建加密凭据库并解锁' : '登录解锁'),
+              h('h2', { className: 'au-card-title' }, unavailable ? 'DSH 账号服务未就绪' : '请登录 DSH 账号进入设置与授权'),
+              h('p', { className: 'au-sub' }, unavailable
+                ? '当前 DSH 运行环境未挂载 @deepseek-ai/dsh-deepseek-account 服务，安全门禁处于锁定状态。'
+                : '本凭据中心已改为通过 DeepSeek Harness (DSH) 官方账号登录鉴权；登录 DSH 账号后即可进入配置 GitHub 私有仓库、管理 SSH 与通用账号并向其他插件安全授权注入。'),
             ),
           ),
           h(
             'div',
-            { className: 'au-hint' },
-            '安全保障：密码与私钥仅在 Host 进程内存中按需解析注入，浏览器端永不回传明文；默认禁止 Agent 直接读取明文凭据。',
+            { className: 'au-gate-points' },
+            h('div', null, '1. 身份准入：直接复用 DSH 官方账号登录态，退出 DSH 账号后立即清零全部内存密钥。'),
+            h('div', null, '2. 强加密云端托管：所有 SSH 密码/私钥与通用账号均经 scrypt (N=65536) + HKDF-SHA256 + AES-256-GCM 强加密后存入您的 GitHub 私有仓库（强制校验 Private 私库，拦截公开库）。'),
+            h('div', null, '3. Magpie 风格配置：进入后可在面板内直接配置 github://owner/repo、GitHub PAT Token 授权与仓库强加密口令，支持一键建私库与多端自动同步。'),
+          ),
+          h(
+            'div',
+            { className: 'au-actions' },
+            !unavailable
+              ? h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy, onClick: openDshSignIn }, '使用 DSH 账号登录')
+              : null,
+            h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => loadOverview() }, '刷新登录状态'),
+          ),
+        );
+      };
+
+      const renderGitHubTab = () => {
+        const gh = githubSync || {};
+        return h(
+          'div',
+          { className: 'au-list' },
+          // Status overview card
+          h(
+            'div',
+            { className: `au-banner ${gh.ready ? 'au-banner-ok' : 'au-banner-warn'}` },
+            h(
+              'div',
+              { className: 'au-banner-text' },
+              h(
+                'div',
+                { className: 'au-item-title-row' },
+                h('span', { className: 'au-banner-title' }, gh.ready ? `已绑定 GitHub 私有仓库：${gh.repoUrl}` : '尚未完成 GitHub 私有仓库绑定'),
+                gh.repoPrivateVerified ? h('span', { className: 'au-pill au-pill-ok' }, 'Private 私库已校验') : null,
+                gh.githubLogin ? h('span', { className: 'au-pill au-pill-brand' }, `@${gh.githubLogin}`) : null,
+                gh.tokenPreview ? h('span', { className: 'au-pill' }, `Token: ${gh.tokenPreview}`) : null,
+              ),
+              h(
+                'div',
+                { className: 'au-sub' },
+                gh.ready
+                  ? `分支 ${gh.branch} · 文件 ${gh.filePath} · 本地 rev ${gh.localRevision} / 远端 rev ${gh.remoteRevision} · 最近同步：${formatTime(gh.lastSyncAt)}${gh.lastCommitSha ? ` (${gh.lastCommitSha.slice(0, 7)})` : ''}`
+                  : '参考 Magpie 同步方案：填写私有仓库地址（github://owner/repo）、GitHub Token 授权和强加密口令，所有账号与密码仅以 AES-256-GCM 密文存入私库。',
+              ),
+              gh.lastSyncError
+                ? h('div', { className: 'au-mono' }, `上次同步错误：${gh.lastSyncError}`)
+                : null,
+            ),
+            gh.ready
+              ? h(
+                  'div',
+                  { className: 'au-actions' },
+                  h('button', { type: 'button', className: 'au-btn au-btn-primary au-btn-xs', disabled: busy, onClick: () => handleGitHubSync('sync') }, '双向智能同步'),
+                  h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => handleGitHubSync('pull') }, '拉取解密'),
+                  h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => handleGitHubSync('push') }, '立即推送'),
+                )
+              : null,
+          ),
+
+          // Conflict resolution banner
+          syncConflict
+            ? h(
+                'div',
+                { className: 'au-banner au-banner-err' },
+                h(
+                  'div',
+                  { className: 'au-banner-text' },
+                  h('div', { className: 'au-banner-title' }, '检测到 GitHub 远端私有仓库有并发更新（SHA 冲突）'),
+                  h('div', { className: 'au-sub' }, '其他设备已推送了更新的加密凭据库。请选择处理方式：推荐「智能合并」自动按条目最新更新时间合并并重新加密推送。'),
+                ),
+                h(
+                  'div',
+                  { className: 'au-actions' },
+                  h('button', { type: 'button', className: 'au-btn au-btn-primary au-btn-xs', disabled: busy, onClick: () => handleGitHubSync('sync') }, '智能合并（推荐）'),
+                  h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => handleGitHubSync('force-pull') }, '远端覆盖本地'),
+                  h('button', { type: 'button', className: 'au-btn au-btn-danger au-btn-xs', disabled: busy, onClick: () => handleGitHubSync('force-push') }, '本地覆盖远端'),
+                ),
+              )
+            : null,
+
+          // Magpie-style GitHub & Token Configuration Card
+          h(
+            'div',
+            { className: 'au-card' },
+            h(
+              'div',
+              { className: 'au-card-head' },
+              h('h3', { className: 'au-card-title' }, 'GitHub 私有仓库与 Token 授权（Magpie 风格）'),
+              h('span', { className: 'au-pill au-pill-purple' }, gh.cipherInfo || 'scrypt (N=65536) + HKDF-SHA256 + AES-256-GCM'),
+            ),
+            h(
+              'div',
+              { className: 'au-form-grid' },
+              h(
+                'div',
+                { className: 'au-field au-field-full' },
+                h(
+                  'label',
+                  { className: 'au-label' },
+                  h('span', null, 'GitHub 私有仓库地址 *'),
+                  h('span', { className: 'au-pill' }, '支持 github://owner/repo · owner/repo · HTTPS URL'),
+                ),
+                h('input', {
+                  className: 'au-input',
+                  placeholder: 'github://your-github-name/dsh-auth-vault',
+                  value: ghForm.repoUrl,
+                  onChange: (e) => setGhForm((f) => ({ ...f, repoUrl: e.target.value })),
+                }),
+              ),
+              h(
+                'div',
+                { className: 'au-field au-field-full' },
+                h(
+                  'label',
+                  { className: 'au-label' },
+                  h('span', null, gh.hasToken ? `GitHub Token 授权（已保存 ${gh.tokenPreview || '••••'}，留空保持不变）` : 'GitHub Personal Access Token (PAT) *'),
+                  gh.hasToken
+                    ? h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: ghForm.clearToken, onChange: (e) => setGhForm((f) => ({ ...f, clearToken: e.target.checked })) }), '清除已存 Token')
+                    : null,
+                ),
+                h('input', {
+                  type: 'password',
+                  className: 'au-input',
+                  autoComplete: 'off',
+                  placeholder: gh.hasToken ? '留空沿用当前已授权 Token，或粘贴新 Token 替换' : 'github_pat_... 或 ghp_...',
+                  value: ghForm.token,
+                  onChange: (e) => setGhForm((f) => ({ ...f, token: e.target.value })),
+                }),
+                h(
+                  'div',
+                  { className: 'au-link-row' },
+                  h('span', { className: 'au-sub' }, '最小权限建议：Fine-grained PAT 仅授权目标私库 Contents: Read & Write（或 Classic PAT 勾选 repo）'),
+                  h('a', { className: 'au-link', href: FINE_GRAINED_PAT_URL, target: '_blank', rel: 'noreferrer' }, '打开 GitHub 创建 Fine-grained Token ↗'),
+                  h('a', { className: 'au-link', href: CLASSIC_PAT_URL, target: '_blank', rel: 'noreferrer' }, '创建 Classic Token (repo) ↗'),
+                ),
+              ),
+              h(
+                'div',
+                { className: 'au-field au-field-full' },
+                h(
+                  'label',
+                  { className: 'au-label' },
+                  h('span', null, gh.hasPassphrase
+                    ? (gh.passphraseMode === 'user' ? '仓库强加密口令（已设置自定义口令，留空保持不变）' : '仓库强加密口令（当前使用自动生成口令，建议自定义或随机生成并备份）')
+                    : '仓库强加密口令（Passphrase，至少 8 位）*'),
+                  h(
+                    'div',
+                    { className: 'au-actions' },
+                    h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => handleGeneratePassphrase('github') }, '随机生成强口令'),
+                    ghForm.passphrase
+                      ? h('button', { type: 'button', className: 'au-btn au-btn-xs', onClick: () => setGhForm((f) => ({ ...f, showPassphrase: !f.showPassphrase })) }, ghForm.showPassphrase ? '隐藏' : '显示')
+                      : null,
+                    ghForm.passphrase
+                      ? h('button', { type: 'button', className: 'au-btn au-btn-xs', onClick: () => copyText(ghForm.passphrase, '强加密口令') }, '复制备份')
+                      : null,
+                  ),
+                ),
+                h('input', {
+                  type: ghForm.showPassphrase ? 'text' : 'password',
+                  className: 'au-input',
+                  autoComplete: 'new-password',
+                  placeholder: gh.hasPassphrase ? '留空保持当前口令；多设备首次拉取时请输入与写入私库时一致的口令' : '输入至少 8 位强加密口令，或点击右上角随机生成',
+                  value: ghForm.passphrase,
+                  onChange: (e) => setGhForm((f) => ({ ...f, passphrase: e.target.value })),
+                }),
+                h('div', { className: 'au-sub' }, '所有 SSH 密码、私钥和通用账号在离开本机前均用此口令进行 scrypt + AES-256-GCM 强加密；GitHub 私库中只存密文。口令本身以 DSH 账号绑定的本地密文封装保存，本机无需重复输入。'),
+              ),
+            ),
+
+            h(
+              'div',
+              { className: 'au-pills-row' },
+              h(
+                'label',
+                { className: 'au-check-row' },
+                h('input', {
+                  type: 'checkbox',
+                  checked: ghForm.autoSyncOnWrite,
+                  onChange: (e) => setGhForm((f) => ({ ...f, autoSyncOnWrite: e.target.checked })),
+                }),
+                '修改 SSH / 账号后自动强加密推送至 GitHub 私有仓库',
+              ),
+              h(
+                'label',
+                { className: 'au-check-row' },
+                h('input', {
+                  type: 'checkbox',
+                  checked: ghForm.autoPullOnOpen,
+                  onChange: (e) => setGhForm((f) => ({ ...f, autoPullOnOpen: e.target.checked })),
+                }),
+                '进入面板时自动检查并拉取远端更新',
+              ),
+            ),
+
+            h(
+              'details',
+              { className: 'au-details' },
+              h('summary', { className: 'au-details-summary' }, '高级选项（分支、密文路径、代理、自建 GitHub Enterprise API）'),
+              h(
+                'div',
+                { className: 'au-form-grid au-details-body' },
+                h(
+                  'div',
+                  { className: 'au-field' },
+                  h('label', { className: 'au-label' }, '分支名 (Branch)'),
+                  h('input', { className: 'au-input', placeholder: 'main', value: ghForm.branch, onChange: (e) => setGhForm((f) => ({ ...f, branch: e.target.value })) }),
+                ),
+                h(
+                  'div',
+                  { className: 'au-field' },
+                  h('label', { className: 'au-label' }, '密文文件路径'),
+                  h('input', { className: 'au-input', placeholder: 'vault.enc.json', value: ghForm.filePath, onChange: (e) => setGhForm((f) => ({ ...f, filePath: e.target.value })) }),
+                ),
+                h(
+                  'div',
+                  { className: 'au-field' },
+                  h('label', { className: 'au-label' }, 'HTTP / SOCKS5 代理（可选，留空自动继承环境变量）'),
+                  h('input', { className: 'au-input', placeholder: 'http://127.0.0.1:7890 或 socks5://127.0.0.1:1080', value: ghForm.proxy, onChange: (e) => setGhForm((f) => ({ ...f, proxy: e.target.value })) }),
+                ),
+                h(
+                  'div',
+                  { className: 'au-field' },
+                  h('label', { className: 'au-label' }, 'GitHub API Base URL'),
+                  h('input', { className: 'au-input', placeholder: 'https://api.github.com', value: ghForm.apiBaseUrl, onChange: (e) => setGhForm((f) => ({ ...f, apiBaseUrl: e.target.value })) }),
+                ),
+              ),
+            ),
+
+            // Diagnostic result terminal/card
+            ghTestResult
+              ? h(
+                  'div',
+                  { className: `au-banner ${ghTestResult.ok ? 'au-banner-ok' : 'au-banner-err'}` },
+                  h(
+                    'div',
+                    { className: 'au-banner-text' },
+                    h('div', { className: 'au-banner-title' }, ghTestResult.ok ? 'GitHub 连接与私库安全检测通过' : (ghTestResult.error || '检测未通过')),
+                    ghTestResult.message ? h('div', { className: 'au-sub' }, ghTestResult.message) : null,
+                    h(
+                      'div',
+                      { className: 'au-pills-row' },
+                      ghTestResult.githubLogin ? h('span', { className: 'au-pill au-pill-brand' }, `GitHub: @${ghTestResult.githubLogin}`) : null,
+                      ghTestResult.tokenType ? h('span', { className: 'au-pill' }, `Token 类型: ${ghTestResult.tokenType}`) : null,
+                      ghTestResult.isPrivate === true ? h('span', { className: 'au-pill au-pill-ok' }, '仓库可见性: Private 私库') : null,
+                      ghTestResult.isPrivate === false ? h('span', { className: 'au-pill au-pill-err' }, '仓库可见性: Public 公开库（已拦截）') : null,
+                      ghTestResult.repoExists === false ? h('span', { className: 'au-pill au-pill-warn' }, '仓库尚未创建') : null,
+                      ghTestResult.remoteFileExists ? h('span', { className: 'au-pill au-pill-purple' }, `远端已有密文 (v${ghTestResult.remoteHeader?.version || '?'} · rev ${ghTestResult.remoteHeader?.revision ?? '?'})`) : null,
+                    ),
+                  ),
+                  ghTestResult.canCreateRepo
+                    ? h('button', { type: 'button', className: 'au-btn au-btn-primary au-btn-xs', disabled: busy, onClick: handleCreatePrivateRepo }, '一键创建私有仓库')
+                    : null,
+                )
+              : null,
+
+            h(
+              'div',
+              { className: 'au-actions' },
+              h('button', { type: 'button', className: 'au-btn', disabled: busy || !ghForm.repoUrl, onClick: handleTestGitHub }, '检测私库与 Token 权限'),
+              h('button', { type: 'button', className: 'au-btn', disabled: busy || !ghForm.repoUrl, onClick: handleCreatePrivateRepo }, '一键创建私有仓库'),
+              h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => handleSaveGitHubConfig('') }, '仅保存配置'),
+              h('button', { type: 'button', className: 'au-btn', disabled: busy || !ghForm.repoUrl, onClick: () => handleSaveGitHubConfig('pull') }, '保存并从私库拉取解密'),
+              h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy || !ghForm.repoUrl, onClick: () => handleSaveGitHubConfig('sync') }, busy ? '处理中...' : '保存并加密同步到私库'),
+            ),
           ),
         );
       };
@@ -1552,7 +2381,7 @@ window.__ModuleLoader__.load({
         ),
         renderProbeTerminal(),
         filteredSsh.length === 0
-          ? h('div', { className: 'au-empty' }, '暂无 SSH 云服务器记录。点击「新增 SSH 主机」或从本地 ~/.ssh/config 导入，解锁后所有运维插件均可选择注入。')
+          ? h('div', { className: 'au-empty' }, '暂无 SSH 云服务器记录。点击「新增 SSH 主机」、从本地 ~/.ssh/config 导入，或从 GitHub 私有仓库拉取已同步的加密凭据。')
           : h(
               'div',
               { className: 'au-list' },
@@ -1638,7 +2467,7 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'au-hint' },
-          '跨插件匹配规则：消费插件会按自身登录所需字段（例如服务端地址 + 用户名 + 密码）自动筛选。专属服务类型条目置顶，通用账号（generic）或其它满足字段的条目同样可以直接选来登录。',
+          '跨插件匹配规则：消费插件会按自身登录所需字段（例如服务端地址 + 用户名 + 密码）自动筛选。所有账号与密码均强加密存储在 GitHub 私有仓库中，永不明文落盘或传给浏览器。',
         ),
         filteredAccounts.length === 0
           ? h('div', { className: 'au-empty' }, '暂无通用账号条目。可录入多个 RustDesk、FRP Hub 或通用服务端账号供插件随时切换登录。')
@@ -1683,6 +2512,364 @@ window.__ModuleLoader__.load({
             ),
       );
 
+      const renderEnvTab = () => {
+        const ghReady = Boolean(githubSync?.ready);
+        const profiles = envLocal?.profiles || [];
+        const localRefs = envLocal?.credentialRefs || [];
+
+        const renderStatusPill = (st) => {
+          if (st === 'install' || st === 'new') return h('span', { className: 'au-pill au-pill-brand' }, st === 'install' ? '待安装' : '新增');
+          if (st === 'update' || st === 'changed') return h('span', { className: 'au-pill au-pill-warn' }, st === 'update' ? '待更新' : '有变更');
+          if (st === 'installed' || st === 'same') return h('span', { className: 'au-pill au-pill-ok' }, st === 'installed' ? '已安装' : '与本机一致');
+          if (st === 'unportable') return h('span', { className: 'au-pill au-pill-err' }, '仅本机无远端');
+          return h('span', { className: 'au-pill' }, st || '-');
+        };
+
+        return h(
+          'div',
+          { className: 'au-list' },
+          // Bootstrap guide for fresh machine
+          h(
+            'div',
+            { className: 'au-card' },
+            h(
+              'div',
+              { className: 'au-card-head' },
+              h('h3', { className: 'au-card-title' }, '新电脑一键恢复引导（3 步迁移整套 DSH 环境）'),
+              h('span', { className: 'au-pill au-pill-purple' }, '分片强加密 · dsh-plugins.enc.json + dsh-config.enc.json'),
+            ),
+            h('div', { className: 'au-sub' }, '1) 新机安装 DSH 并登录同一个 DSH 账号 → 2) 运行下方一行命令安装凭据中心 → 3) 连接同一个 GitHub 私有仓库与加密口令，点击下方「拉取私库并预览恢复差异」即可一键装回全部插件、配置与 API Key。'),
+            h(
+              'div',
+              { className: 'au-input-row' },
+              h('div', { className: 'au-code-box' }, envBootstrapCmd),
+              h('button', { type: 'button', className: 'au-btn', onClick: () => copyText(envBootstrapCmd, '引导安装命令') }, '复制命令'),
+            ),
+          ),
+
+          // Local DSH environment snapshot & Push to private repo
+          h(
+            'div',
+            { className: 'au-card' },
+            h(
+              'div',
+              { className: 'au-card-head' },
+              h('h3', { className: 'au-card-title' }, '本机 DSH 插件、配置与 API Key 快照（推送至私库）'),
+              h(
+                'div',
+                { className: 'au-actions' },
+                envSyncState?.lastPushAt
+                  ? h('span', { className: 'au-pill au-pill-ok' }, `上次推送：${formatTime(envSyncState.lastPushAt)}`)
+                  : null,
+                h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy || envLoading, onClick: () => loadEnvInspect() }, envLoading ? '扫描中...' : '重新扫描本机'),
+              ),
+            ),
+            envLoading && !envLocal
+              ? h('div', { className: 'au-empty' }, '正在扫描本机 ~/.dsh 插件清单与配置文件...')
+              : h(
+                  'div',
+                  { className: 'au-list' },
+                  h(
+                    'div',
+                    { className: 'au-pills-row' },
+                    h(
+                      'label',
+                      { className: 'au-check-row' },
+                      h('input', {
+                        type: 'checkbox',
+                        checked: envPushOpts.includePlugins,
+                        onChange: (e) => setEnvPushOpts((o) => ({ ...o, includePlugins: e.target.checked })),
+                      }),
+                      `同步插件声明清单（${profiles.reduce((s, p) => s + p.pluginsCount, 0)} 个插件，自动解析 Git 远端与 Commit）`,
+                    ),
+                    h(
+                      'label',
+                      { className: 'au-check-row' },
+                      h('input', {
+                        type: 'checkbox',
+                        checked: envPushOpts.includeConfigs,
+                        onChange: (e) => setEnvPushOpts((o) => ({ ...o, includeConfigs: e.target.checked })),
+                      }),
+                      '同步 Profile cordis.patch.yml 与 settings.yaml（自动剔除本机 Orca 路径）',
+                    ),
+                    h(
+                      'label',
+                      { className: 'au-check-row' },
+                      h('input', {
+                        type: 'checkbox',
+                        checked: envPushOpts.includeCredentialRefs,
+                        onChange: (e) => setEnvPushOpts((o) => ({ ...o, includeCredentialRefs: e.target.checked })),
+                      }),
+                      `同步 .credentials.yaml 中的 API Key refs（${localRefs.length} 项；严格排除本机 DSH 登录态与设备 ID）`,
+                    ),
+                  ),
+                  profiles.length === 0
+                    ? h('div', { className: 'au-empty' }, '未在本机 ~/.dsh/profiles 下扫描到 Profile')
+                    : h(
+                        'div',
+                        { className: 'au-list' },
+                        profiles.map((prof) => h(
+                          'div',
+                          { key: prof.name, className: 'au-item' },
+                          h(
+                            'div',
+                            { className: 'au-item-main' },
+                            h(
+                              'div',
+                              { className: 'au-item-title-row' },
+                              h('span', { className: 'au-item-name' }, `Profile: ${prof.name}`),
+                              h('span', { className: 'au-pill au-pill-brand' }, `Bundles: ${prof.bundlesCount}`),
+                              h('span', { className: 'au-pill au-pill-ok' }, `可跨机恢复插件: ${prof.portableCount}`),
+                              prof.localOnlyCount > 0 ? h('span', { className: 'au-pill au-pill-err' }, `无远端插件: ${prof.localOnlyCount}`) : null,
+                              prof.hasCordisPatch ? h('span', { className: 'au-pill' }, `cordis.patch.yml (${prof.cordisPatchBytes}B)`) : null,
+                            ),
+                            prof.plugins.length > 0
+                              ? h(
+                                  'div',
+                                  { className: 'au-pills-row' },
+                                  prof.plugins.map((pl) => h(
+                                    'span',
+                                    {
+                                      key: pl.name,
+                                      className: `au-pill ${pl.portable ? (pl.kind === 'git' ? 'au-pill-purple' : 'au-pill-ok') : 'au-pill-err'}`,
+                                      title: pl.gitUrl || pl.spec || pl.warning || '',
+                                    },
+                                    `${pl.name} · ${pl.kind === 'git' ? `git${pl.commit ? `@${pl.commit.slice(0, 7)}` : ''}${pl.subdir ? `/${pl.subdir}` : ''}` : (pl.kind === 'npm' ? `npm@${pl.version}` : '无远端')}`,
+                                  )),
+                                )
+                              : h('div', { className: 'au-sub' }, '仅含官方内置 Bundle，无额外安装插件'),
+                          ),
+                        )),
+                      ),
+                  profiles.some((prof) => (prof.plugins || []).some((pl) => !pl.portable))
+                    ? h(
+                        'div',
+                        { className: 'au-card' },
+                        h('div', { className: 'au-item-name' }, '为无 Git 远端的本地插件补充便携仓库地址（可选）'),
+                        h('div', { className: 'au-sub' }, '以下插件当前以本地路径安装且未检测到 .git 远端；填入其 Git 仓库 URL 后即可随快照一起在新电脑自动拉取安装。'),
+                        h(
+                          'div',
+                          { className: 'au-list' },
+                          profiles.flatMap((prof) => (prof.plugins || []).filter((pl) => !pl.portable).map((pl) => h(
+                            'div',
+                            { key: `${prof.name}:${pl.name}`, className: 'au-field' },
+                            h('label', { className: 'au-label' }, `${pl.name} (${prof.name})`),
+                            h('input', {
+                              className: 'au-input',
+                              placeholder: 'https://github.com/owner/repo.git',
+                              value: envPushOpts.sourceOverrides?.[pl.name] || '',
+                              onChange: (e) => setEnvPushOpts((o) => ({
+                                ...o,
+                                sourceOverrides: { ...(o.sourceOverrides || {}), [pl.name]: e.target.value },
+                              })),
+                            }),
+                          ))),
+                        ),
+                      )
+                    : null,
+                  localRefs.length > 0
+                    ? h(
+                        'div',
+                        { className: 'au-hint' },
+                        `扫描到可同步 API Key refs（仅展示脱敏名）：${localRefs.map((r) => `${r.key} (${r.masked})`).join(' · ')}`,
+                      )
+                    : null,
+                  h(
+                    'div',
+                    { className: 'au-actions' },
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'au-btn au-btn-primary',
+                        disabled: busy || !ghReady || (!envPushOpts.includePlugins && !envPushOpts.includeConfigs && !envPushOpts.includeCredentialRefs),
+                        onClick: handlePushDshEnv,
+                      },
+                      busy ? '加密推送中...' : '强加密推送本机环境到 GitHub 私库',
+                    ),
+                    !ghReady
+                      ? h('button', { type: 'button', className: 'au-btn', onClick: () => setTab('github') }, '先配置 GitHub 私库')
+                      : null,
+                  ),
+                ),
+          ),
+
+          // Pull Dry-Run Preview & One-Click Restore
+          h(
+            'div',
+            { className: 'au-card' },
+            h(
+              'div',
+              { className: 'au-card-head' },
+              h('h3', { className: 'au-card-title' }, '从 GitHub 私有仓库拉取并一键恢复（Dry-Run 预览 + 自动备份）'),
+              h(
+                'button',
+                { type: 'button', className: 'au-btn au-btn-primary', disabled: busy || !ghReady, onClick: handlePreviewRestore },
+                busy ? '拉取中...' : '拉取私库并预览恢复差异',
+              ),
+            ),
+            !restorePlan
+              ? h('div', { className: 'au-empty' }, '点击右上角「拉取私库并预览恢复差异」即可对比云端与本机插件、配置和 API Key 的差异；确认勾选后再执行一键恢复。')
+              : h(
+                  'div',
+                  { className: 'au-list' },
+                  h(
+                    'div',
+                    { className: 'au-banner au-banner-ok' },
+                    h(
+                      'div',
+                      { className: 'au-banner-text' },
+                      h('div', { className: 'au-banner-title' }, `云端环境快照就绪 · 来源主机：${restorePlan.sourceHost || '未知'} (${restorePlan.sourcePlatform || '-'})`),
+                      h('div', { className: 'au-sub' }, `快照时间：${formatTime(restorePlan.capturedAt)} · 恢复前会自动将本机现有 DSH 配置快照备份，支持随时回滚。`),
+                    ),
+                  ),
+                  h(
+                    'div',
+                    { className: 'au-pills-row' },
+                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restorePlugins, onChange: (e) => setRestoreOpts((o) => ({ ...o, restorePlugins: e.target.checked })) }), '恢复已勾选插件'),
+                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restoreConfigs, onChange: (e) => setRestoreOpts((o) => ({ ...o, restoreConfigs: e.target.checked })) }), '恢复 Profile cordis.patch.yml'),
+                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restoreSettingsYaml, onChange: (e) => setRestoreOpts((o) => ({ ...o, restoreSettingsYaml: e.target.checked })) }), `恢复 settings.yaml (${restorePlan.settingsYaml?.status || '-'})`),
+                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restoreCredentialRefs, onChange: (e) => setRestoreOpts((o) => ({ ...o, restoreCredentialRefs: e.target.checked })) }), '恢复已勾选 API Key refs'),
+                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.pinCommits, onChange: (e) => setRestoreOpts((o) => ({ ...o, pinCommits: e.target.checked })) }), '锁定源机 Git Commit（防漂移，推荐）'),
+                  ),
+                  // Per-profile plugins diff list
+                  (restorePlan.profiles || []).map((prof) => h(
+                    'div',
+                    { key: prof.name, className: 'au-item' },
+                    h(
+                      'div',
+                      { className: 'au-item-main' },
+                      h(
+                        'div',
+                        { className: 'au-item-title-row' },
+                        h('span', { className: 'au-item-name' }, `Profile: ${prof.name}`),
+                        prof.cordisPatch?.status !== 'absent'
+                          ? h('span', { className: 'au-pill' }, `cordis.patch.yml: ${prof.cordisPatch.status}`)
+                          : null,
+                      ),
+                      (prof.plugins || []).length === 0
+                        ? h('div', { className: 'au-sub' }, '无第三方插件条目')
+                        : h(
+                            'div',
+                            { className: 'au-list' },
+                            prof.plugins.map((pl) => {
+                              const composite = `${prof.name}:${pl.name}`;
+                              const checked = restoreOpts.selectedPlugins.includes(composite);
+                              return h(
+                                'label',
+                                { key: composite, className: 'au-check-row' },
+                                h('input', {
+                                  type: 'checkbox',
+                                  disabled: !pl.portable || !restoreOpts.restorePlugins,
+                                  checked,
+                                  onChange: () => toggleRestorePlugin(composite),
+                                }),
+                                h('strong', null, pl.name),
+                                renderStatusPill(pl.status),
+                                pl.isSelf ? h('span', { className: 'au-pill' }, '当前运行插件，默认跳过') : null,
+                                h('span', { className: 'au-mono' }, pl.gitUrl ? `${pl.gitUrl}${pl.subdir ? ` (${pl.subdir})` : ''}${pl.commit ? ` @ ${pl.commit.slice(0, 7)}` : ''}` : (pl.spec || pl.warning || '')),
+                              );
+                            }),
+                          ),
+                    ),
+                  )),
+                  // Credential refs diff list
+                  (restorePlan.credentialRefs || []).length > 0
+                    ? h(
+                        'div',
+                        { className: 'au-item' },
+                        h(
+                          'div',
+                          { className: 'au-item-main' },
+                          h('div', { className: 'au-item-name' }, 'API Key 引用（~/.dsh/.credentials.yaml refs）'),
+                          h(
+                            'div',
+                            { className: 'au-list' },
+                            restorePlan.credentialRefs.map((ref) => h(
+                              'label',
+                              { key: ref.key, className: 'au-check-row' },
+                              h('input', {
+                                type: 'checkbox',
+                                disabled: !restoreOpts.restoreCredentialRefs,
+                                checked: restoreOpts.selectedRefKeys.includes(ref.key),
+                                onChange: () => toggleRestoreRef(ref.key),
+                              }),
+                              h('span', { className: 'au-mono' }, ref.key),
+                              h('span', { className: 'au-pill' }, ref.masked),
+                              renderStatusPill(ref.status),
+                            )),
+                          ),
+                        ),
+                      )
+                    : null,
+                  h(
+                    'div',
+                    { className: 'au-actions' },
+                    h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy, onClick: handleExecuteRestore }, busy ? '恢复执行中...' : '自动备份本机并一键恢复所选模块'),
+                    h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => setRestorePlan(null) }, '收起预览'),
+                  ),
+                ),
+
+            // Execution step log terminal
+            restoreLog
+              ? h(
+                  'div',
+                  { className: 'au-term' },
+                  h(
+                    'div',
+                    { className: 'au-term-bar' },
+                    h(
+                      'span',
+                      { className: 'au-term-dots' },
+                      h('span', { className: 'au-term-dot-r' }),
+                      h('span', { className: 'au-term-dot-y' }),
+                      h('span', { className: 'au-term-dot-g' }),
+                      h('span', null, `恢复执行日志 · 备份 ID: ${restoreLog.backupId}`),
+                    ),
+                    h('button', { type: 'button', className: 'au-btn au-btn-xs', onClick: () => setRestoreLog(null) }, '收起'),
+                  ),
+                  h(
+                    'pre',
+                    { className: 'au-term-body' },
+                    [
+                      ...(restoreLog.steps || []).map((s) => `[${String(s.status || '').toUpperCase()}] (${s.profile}/${s.kind}) ${s.target} — ${s.message}`),
+                      restoreLog.restartRecommended ? '\n提示：已变更插件或 Profile 配置，建议重启 DSH Web 使新插件与补丁完全生效。' : '',
+                    ].filter(Boolean).join('\n'),
+                  ),
+                )
+              : null,
+          ),
+
+          // Backup history & 1-click rollback
+          envBackups.length > 0
+            ? h(
+                'div',
+                { className: 'au-card' },
+                h('h3', { className: 'au-card-title' }, '本机恢复前备份与一键回滚'),
+                h(
+                  'div',
+                  { className: 'au-list' },
+                  envBackups.slice(0, 8).map((bk) => h(
+                    'div',
+                    { key: bk.id, className: 'au-item' },
+                    h(
+                      'div',
+                      { className: 'au-item-main' },
+                      h('div', { className: 'au-item-name' }, bk.id),
+                      h('div', { className: 'au-sub' }, `${formatTime(bk.createdAt)} · 已备份 ${bk.fileCount} 个文件：${(bk.files || []).join(', ')}`),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-item-ops' },
+                      h('button', { type: 'button', className: 'au-btn au-btn-xs au-btn-danger', disabled: busy, onClick: () => handleRollbackBackup(bk.id) }, '回滚到此快照'),
+                    ),
+                  )),
+                ),
+              )
+            : null,
+        );
+      };
+
       const renderSecurityTab = () => h(
         'div',
         { className: 'au-list' },
@@ -1692,18 +2879,28 @@ window.__ModuleLoader__.load({
           h(
             'form',
             { className: 'au-card', onSubmit: savePolicy },
-            h('h3', { className: 'au-card-title' }, '解锁与注入策略'),
+            h('h3', { className: 'au-card-title' }, 'DSH 账号与注入授权策略'),
+            h(
+              'label',
+              { className: 'au-check-row' },
+              h('input', {
+                type: 'checkbox',
+                checked: policyDraft.autoAuthorizeWithDshAccount,
+                onChange: (e) => setPolicyDraft((p) => ({ ...p, autoAuthorizeWithDshAccount: e.target.checked })),
+              }),
+              '检测到 DSH 账号已登录时自动进入并开启跨插件授权',
+            ),
             h(
               'div',
               { className: 'au-field' },
-              h('label', { className: 'au-label' }, '自动锁定时间（分钟，1-1440）'),
+              h('label', { className: 'au-label' }, '空闲自动暂停授权（分钟，0 = 跟随 DSH 账号登录态）'),
               h('input', {
                 type: 'number',
-                min: 1,
+                min: 0,
                 max: 1440,
                 className: 'au-input',
                 value: policyDraft.autoLockMinutes,
-                onChange: (e) => setPolicyDraft((p) => ({ ...p, autoLockMinutes: Number(e.target.value) || 30 })),
+                onChange: (e) => setPolicyDraft((p) => ({ ...p, autoLockMinutes: Math.max(0, Number(e.target.value) || 0) })),
               }),
             ),
             h(
@@ -1714,7 +2911,7 @@ window.__ModuleLoader__.load({
                 checked: policyDraft.lockOnIdle,
                 onChange: (e) => setPolicyDraft((p) => ({ ...p, lockOnIdle: e.target.checked })),
               }),
-              '活跃调用自动续期（空闲超时才锁定）',
+              '活跃调用自动续期（仅在设置定时暂停时生效）',
             ),
             h(
               'label',
@@ -1730,51 +2927,84 @@ window.__ModuleLoader__.load({
           ),
           h(
             'form',
-            { className: 'au-card', onSubmit: handleChangePassword },
-            h('h3', { className: 'au-card-title' }, '修改主密码'),
+            { className: 'au-card', onSubmit: handleRotatePassphrase },
+            h(
+              'div',
+              { className: 'au-card-head' },
+              h('h3', { className: 'au-card-title' }, '轮换仓库强加密口令'),
+              h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => handleGeneratePassphrase('rotate') }, '随机生成'),
+            ),
+            h('div', { className: 'au-sub' }, '更换新口令后将使用全新的 32 字节盐值、scrypt (N=65536) 与 AES-256-GCM 重新加密凭据库，并自动推送更新到 GitHub 私有仓库。'),
             h(
               'div',
               { className: 'au-field' },
-              h('label', { className: 'au-label' }, '当前主密码'),
+              h(
+                'label',
+                { className: 'au-label' },
+                h('span', null, '新强加密口令（至少 8 位）'),
+                rotateForm.newPassphrase
+                  ? h(
+                      'div',
+                      { className: 'au-actions' },
+                      h('button', { type: 'button', className: 'au-btn au-btn-xs', onClick: () => setRotateForm((p) => ({ ...p, show: !p.show })) }, rotateForm.show ? '隐藏' : '显示'),
+                      h('button', { type: 'button', className: 'au-btn au-btn-xs', onClick: () => copyText(rotateForm.newPassphrase, '新加密口令') }, '复制'),
+                    )
+                  : null,
+              ),
               h('input', {
-                type: 'password',
+                type: rotateForm.show ? 'text' : 'password',
                 className: 'au-input',
-                value: pwForm.currentPassword,
-                onChange: (e) => setPwForm((p) => ({ ...p, currentPassword: e.target.value })),
+                autoComplete: 'new-password',
+                value: rotateForm.newPassphrase,
+                onChange: (e) => setRotateForm((p) => ({ ...p, newPassphrase: e.target.value })),
               }),
             ),
             h(
               'div',
               { className: 'au-field' },
-              h('label', { className: 'au-label' }, '新主密码（至少 8 位）'),
+              h('label', { className: 'au-label' }, '确认新加密口令'),
               h('input', {
-                type: 'password',
+                type: rotateForm.show ? 'text' : 'password',
                 className: 'au-input',
-                value: pwForm.newPassword,
-                onChange: (e) => setPwForm((p) => ({ ...p, newPassword: e.target.value })),
+                autoComplete: 'new-password',
+                value: rotateForm.confirmPassphrase,
+                onChange: (e) => setRotateForm((p) => ({ ...p, confirmPassphrase: e.target.value })),
               }),
             ),
-            h(
-              'div',
-              { className: 'au-field' },
-              h('label', { className: 'au-label' }, '确认新主密码'),
-              h('input', {
-                type: 'password',
-                className: 'au-input',
-                value: pwForm.confirmPassword,
-                onChange: (e) => setPwForm((p) => ({ ...p, confirmPassword: e.target.value })),
-              }),
-            ),
-            h('button', { type: 'submit', className: 'au-btn', disabled: busy }, '轮换主密码并重加密'),
+            h('button', { type: 'submit', className: 'au-btn', disabled: busy }, '轮换口令并重加密同步'),
           ),
         ),
+
+        // Legacy v1 vault migration card (only shown when old ~/.dsh-auth/vault.enc.json exists)
+        legacyVault?.available
+          ? h(
+              'form',
+              { className: 'au-card', onSubmit: handleImportLegacyVault },
+              h('h3', { className: 'au-card-title' }, '迁移旧版主密码凭据库'),
+              h('div', { className: 'au-sub' }, `检测到本机存在旧版主密码加密文件（v${legacyVault.version || 1}，更新于 ${formatTime(legacyVault.updatedAt)}）。输入旧主密码即可一次性解密并合并导入当前 DSH 账号 + GitHub 私库中。`),
+              h(
+                'div',
+                { className: 'au-input-row' },
+                h('input', {
+                  type: 'password',
+                  className: 'au-input',
+                  placeholder: '输入旧版主密码以导入全部 SSH 与账号条目',
+                  value: legacyPw,
+                  onChange: (e) => setLegacyPw(e.target.value),
+                }),
+                h('button', { type: 'submit', className: 'au-btn au-btn-primary', disabled: busy }, '导入旧版凭据'),
+              ),
+            )
+          : null,
+
+        // Audit table
         h(
           'div',
           { className: 'au-card' },
           h(
             'div',
             { className: 'au-card-head' },
-            h('h3', { className: 'au-card-title' }, '跨插件鉴权与注入审计日志'),
+            h('h3', { className: 'au-card-title' }, '跨插件鉴权、DSH 授权与 GitHub 同步审计日志'),
             h('button', { type: 'button', className: 'au-btn au-btn-xs au-btn-danger', disabled: busy, onClick: handleClearAudit }, '清空日志'),
           ),
           audit.length === 0
@@ -1793,8 +3023,8 @@ window.__ModuleLoader__.load({
                       null,
                       h('th', null, '时间'),
                       h('th', null, '动作'),
-                      h('th', null, '调用插件'),
-                      h('th', null, '用途'),
+                      h('th', null, '调用方'),
+                      h('th', null, '用途 / 仓库'),
                       h('th', null, '目标条目'),
                       h('th', null, '结果'),
                     ),
@@ -1841,38 +3071,75 @@ window.__ModuleLoader__.load({
                 'div',
                 null,
                 h('h1', { className: 'au-title' }, '凭据与鉴权中心'),
-                h('p', { className: 'au-sub' }, '主密码登录一次，多台 SSH 云服务器与通用账号可在其他 DSH 插件中按需安全注入'),
+                h('p', { className: 'au-sub' }, '通过 DSH 账号登录鉴权 · 凭据强加密同步至 GitHub 私有仓库 · 跨插件安全按需注入'),
               ),
             ),
             h(
               'div',
               { className: 'au-actions' },
+              dshAccount?.signedIn
+                ? h(
+                    'span',
+                    { className: 'au-user-chip', title: dshAccount.contact || dshAccount.userId || dshDisplayName },
+                    h(
+                      'span',
+                      { className: 'au-avatar' },
+                      dshAccount.avatarUrl
+                        ? h('img', { className: 'au-avatar-img', src: dshAccount.avatarUrl, alt: dshDisplayName })
+                        : String(dshDisplayName || 'D').slice(0, 1).toUpperCase(),
+                    ),
+                    h('span', { className: 'au-user-label' }, dshDisplayName),
+                  )
+                : null,
               status?.unlocked
-                ? h('span', { className: 'au-pill au-pill-ok' }, h('span', { className: 'au-dot au-dot-ok' }), `已解锁 · ${formatRemaining(status.expiresAt, nowMs)}`)
-                : h('span', { className: 'au-pill au-pill-warn' }, h('span', { className: 'au-dot au-dot-warn' }), status?.state === 'uninitialized' ? '未初始化' : '已锁定'),
+                ? h('span', { className: 'au-pill au-pill-ok' }, h('span', { className: 'au-dot au-dot-ok' }), `已授权 · ${formatRemaining(status.expiresAt, nowMs)}`)
+                : h('span', { className: 'au-pill au-pill-warn' }, h('span', { className: 'au-dot au-dot-warn' }), dshAccount?.signedIn ? '授权已暂停' : '未登录 DSH 账号'),
+              status?.unlocked && githubSync?.ready
+                ? h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => handleGitHubSync('sync') }, '同步 GitHub')
+                : null,
               h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => loadOverview() }, '刷新'),
               status?.unlocked
-                ? h('button', { type: 'button', className: 'au-btn au-btn-danger', disabled: busy, onClick: handleLock }, '立即锁定')
+                ? h('button', { type: 'button', className: 'au-btn au-btn-danger', disabled: busy, onClick: handleLock }, '暂停授权')
                 : null,
             ),
           ),
 
           loading
-            ? h('div', { className: 'au-empty' }, '正在加载凭据中心状态...')
+            ? h('div', { className: 'au-empty' }, '正在检测 DSH 账号登录态与凭据中心状态...')
             : (!status?.unlocked
               ? renderGate()
               : h(
                   React.Fragment,
                   null,
+                  !githubSync?.ready
+                    ? h(
+                        'div',
+                        { className: 'au-banner au-banner-warn' },
+                        h(
+                          'div',
+                          { className: 'au-banner-text' },
+                          h('div', { className: 'au-banner-title' }, '请配置 GitHub 私有仓库与 Token 授权（类似 Magpie）'),
+                          h('div', { className: 'au-sub' }, '配置私有仓库后，您的所有 SSH 服务器与账号密码都将自动强加密（scrypt + AES-256-GCM）同步保存在私有 GitHub 仓库中。'),
+                        ),
+                        h('button', { type: 'button', className: 'au-btn au-btn-primary au-btn-xs', onClick: () => setTab('github') }, '前往配置 GitHub 私库'),
+                      )
+                    : null,
                   h(
                     'div',
                     { className: 'au-stats' },
                     h(
                       'div',
                       { className: 'au-stat' },
-                      h('div', { className: 'au-stat-label' }, h('span', { className: 'au-dot au-dot-ok' }), '鉴权服务状态'),
-                      h('div', { className: 'au-stat-val' }, '已登录解锁'),
-                      h('div', { className: 'au-stat-sub' }, `剩余 ${formatRemaining(status.expiresAt, nowMs)} · 服务 wgqAuth v1`),
+                      h('div', { className: 'au-stat-label' }, h('span', { className: 'au-dot au-dot-ok' }), 'DSH 账号授权'),
+                      h('div', { className: 'au-stat-val' }, dshDisplayName),
+                      h('div', { className: 'au-stat-sub' }, `${formatRemaining(status.expiresAt, nowMs)} · wgqAuth v1`),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-stat' },
+                      h('div', { className: 'au-stat-label' }, h('span', { className: `au-dot ${githubSync?.ready ? 'au-dot-ok' : 'au-dot-warn'}` }), 'GitHub 私库存储'),
+                      h('div', { className: 'au-stat-val' }, githubSync?.ready ? `${githubSync.owner}/${githubSync.repo}` : '未配置'),
+                      h('div', { className: 'au-stat-sub' }, githubSync?.ready ? `AES-256-GCM · rev ${githubSync.remoteRevision}` : '点击「GitHub 私库同步」配置'),
                     ),
                     h(
                       'div',
@@ -1886,13 +3153,6 @@ window.__ModuleLoader__.load({
                       { className: 'au-stat' },
                       h('div', { className: 'au-stat-label' }, '通用账号条目'),
                       h('div', { className: 'au-stat-val' }, `${accounts.length} 个`),
-                      h('div', { className: 'au-stat-sub' }, '满足字段即可被插件选用'),
-                    ),
-                    h(
-                      'div',
-                      { className: 'au-stat' },
-                      h('div', { className: 'au-stat-label' }, '安全审计'),
-                      h('div', { className: 'au-stat-val' }, `${audit.length} 条`),
                       h('div', { className: 'au-stat-sub' }, status.policy?.allowAgentResolve ? '已放行 Agent 解析' : 'Agent 解析已拦截'),
                     ),
                   ),
@@ -1901,10 +3161,14 @@ window.__ModuleLoader__.load({
                     { className: 'au-tabs' },
                     h('button', { type: 'button', className: `au-tab ${tab === 'ssh' ? 'au-tab-active' : ''}`, onClick: () => setTab('ssh') }, `SSH 服务器 (${sshHosts.length})`),
                     h('button', { type: 'button', className: `au-tab ${tab === 'accounts' ? 'au-tab-active' : ''}`, onClick: () => setTab('accounts') }, `通用账号 (${accounts.length})`),
+                    h('button', { type: 'button', className: `au-tab ${tab === 'github' ? 'au-tab-active' : ''}`, onClick: () => setTab('github') }, githubSync?.ready ? 'GitHub 私库同步 ✓' : 'GitHub 私库同步'),
+                    h('button', { type: 'button', className: `au-tab ${tab === 'env' ? 'au-tab-active' : ''}`, onClick: () => setTab('env') }, '环境一键恢复'),
                     h('button', { type: 'button', className: `au-tab ${tab === 'security' ? 'au-tab-active' : ''}`, onClick: () => setTab('security') }, '安全与审计'),
                   ),
                   tab === 'ssh' ? renderSshTab() : null,
                   tab === 'accounts' ? renderAccountsTab() : null,
+                  tab === 'github' ? renderGitHubTab() : null,
+                  tab === 'env' ? renderEnvTab() : null,
                   tab === 'security' ? renderSecurityTab() : null,
                 )),
         ),
@@ -1978,7 +3242,7 @@ window.__ModuleLoader__.load({
                       h(
                         'label',
                         { className: 'au-label' },
-                        h('span', null, sshModal.hasPrivateKey ? '托管私钥 PEM 内容（已加密保存，留空不变）' : '托管私钥 PEM 内容（可选，直接加密存入 Vault）'),
+                        h('span', null, sshModal.hasPrivateKey ? '托管私钥 PEM 内容（已加密保存，留空不变）' : '托管私钥 PEM 内容（可选，直接强加密存入私库）'),
                         sshModal.hasPrivateKey
                           ? h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: sshModal.clearPrivateKey, onChange: (e) => setSshModal((m) => ({ ...m, clearPrivateKey: e.target.checked })) }), '清空')
                           : null,
@@ -2235,6 +3499,7 @@ window.__ModuleLoader__.load({
     }
 
     function apply(ctx) {
+      activeClientCtx = ctx;
       try {
         ctx.slots.inject('main', () =>
           ctx.slots.register({ name: 'main', key: PANEL_KEY }, AuthWorkbenchPanel),

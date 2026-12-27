@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { apply } from '../index.js';
 import { readAuditEntries } from '../lib/audit-log.js';
+import { DshAccountBridge } from '../lib/dsh-account.js';
 import { createWgqAuthService } from '../lib/service.js';
 import { VaultSessionManager } from '../lib/session-manager.js';
 
@@ -14,9 +15,23 @@ function makeTempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'wgq-auth-svc-'));
 }
 
-test('WgqAuthService enforces lock state, origin policy, consumer whitelist, and audit logging', async () => {
+test('WgqAuthService enforces DSH account auth, lock state, origin policy, consumer whitelist, and audit logging', async () => {
   const dataDir = makeTempDir();
-  const mgr = new VaultSessionManager({ dataDir, kdfParams: FAST_KDF });
+  let signedIn = false;
+  const mockAccount = {
+    async getState() {
+      return { status: signedIn ? 'credential-stored' : 'signed-out', links: {}, attempt: null };
+    },
+    async getPlatformSession() {
+      return signedIn ? { origin: 'https://platform.deepseek.com', token: 'tok_svc_1', userId: 'u_svc' } : null;
+    },
+    async getProfile() {
+      return signedIn ? { status: 'ready', value: { id: 'u_svc', name: 'Svc User', contact: '139****2222' } } : null;
+    },
+  };
+  const mockCtx = { get: (k) => (k === 'deepseekAccount' ? mockAccount : undefined) };
+  const bridge = new DshAccountBridge(mockCtx, { storeOpts: { dataDir } });
+  const mgr = new VaultSessionManager({ ctx: mockCtx, dataDir, kdfParams: FAST_KDF, dshAccountBridge: bridge });
   const service = createWgqAuthService(mgr, {
     probeSshConnection: async (resolved) => ({
       ok: true,
@@ -32,16 +47,22 @@ test('WgqAuthService enforces lock state, origin policy, consumer whitelist, and
   });
 
   try {
-    // Uninitialized
-    assert.equal(service.getStatus().state, 'uninitialized');
+    // Signed out -> fail-closed
+    await mgr.refreshDshAccount({ fetchProfile: true });
+    assert.equal(service.getStatus().state, 'dsh-signed-out');
+    assert.equal(service.getStatus().authMode, 'dsh-account');
     assert.deepEqual(service.listSshHosts(), []);
     await assert.rejects(
       () => service.resolveSshHost('abc', { consumer: '@wgq/dsh-rustdesk', purpose: 'ssh.deploy' }),
-      (err) => err.code === 'AUTH_UNINITIALIZED',
+      (err) => err.code === 'AUTH_DSH_ACCOUNT_REQUIRED',
     );
 
-    await mgr.initVault('VaultPass#123');
-    const ssh = mgr.upsertSshHost({
+    // Sign in with DSH account
+    signedIn = true;
+    await mgr.refreshDshAccount({ fetchProfile: true });
+    assert.equal(service.getStatus().unlocked, true);
+
+    const { record: ssh } = await mgr.upsertSshHost({
       name: 'Cloud A',
       host: '198.51.100.5',
       port: 22,
@@ -49,7 +70,7 @@ test('WgqAuthService enforces lock state, origin policy, consumer whitelist, and
       password: 'SecretSshPassword',
       allowedConsumers: ['@wgq/dsh-rustdesk'],
     });
-    const acc = mgr.upsertAccount({
+    const { record: acc } = await mgr.upsertAccount({
       name: 'Generic Login',
       service: 'generic',
       endpoint: 'http://198.51.100.5:21114',
@@ -93,7 +114,7 @@ test('WgqAuthService enforces lock state, origin policy, consumer whitelist, and
     assert.equal(listed[0].lastTestOk, true);
     assert.equal(listed[0].knownHostFingerprint, 'SHA256:TESTFP');
 
-    // Locking blocks resolve and returns empty lists
+    // Pausing authorization blocks resolve and returns empty lists
     mgr.lock('manual');
     assert.deepEqual(service.listSshHosts(), []);
     await assert.rejects(
@@ -111,6 +132,7 @@ test('WgqAuthService enforces lock state, origin policy, consumer whitelist, and
     assert.ok(audit.some((e) => e.errorCode === 'AUTH_FORBIDDEN_ORIGIN'));
   } finally {
     mgr.dispose();
+    bridge.dispose();
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
@@ -152,7 +174,8 @@ test('Cordis plugin apply(ctx) provides wgqAuth lazily and disposes cleanly', ()
     const svc = mockCtx.get('wgqAuth');
     assert.ok(svc);
     assert.equal(svc.version, 1);
-    assert.equal(svc.getStatus().state, 'uninitialized');
+    assert.equal(svc.getStatus().authMode, 'dsh-account');
+    assert.equal(svc.getStatus().state, 'dsh-unavailable');
     assert.equal(routes.length, 1);
     assert.equal(routes[0].path, '/auth/api');
     assert.equal(routes[0].auth, 'required');

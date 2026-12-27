@@ -1,9 +1,9 @@
 {
   "name": "@wgq/dsh-auth",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": false,
   "type": "module",
-  "description": "DSH 统一加密凭据与主机资产注入中心：主密码解锁、多 SSH 云服务器与通用账号托管、连通性测试及零耦合 Cordis 服务注入。",
+  "description": "DSH 账号登录鉴权与 GitHub 私有仓库强加密凭据注入中心：Magpie 风格私库与 Token 授权、scrypt+HKDF+AES-256-GCM 强加密、多 SSH 云服务器与通用账号托管及零耦合 Cordis 服务注入。",
   "license": "MIT",
   "main": "index.js",
   "engines": {

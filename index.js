@@ -2,14 +2,18 @@
  * @wgq/dsh-auth — DSH Host entry (Cordis plugin).
  *
  * ZERO-BOOT-COST DESIGN:
- * - No subprocesses, no vault decryption, no network probes during `apply(ctx)`.
+ * - No subprocesses, no remote GitHub requests, no network probes during `apply(ctx)`.
+ * - Authenticates entry & vault authorization via the official DSH Account (`ctx.deepseekAccount`).
+ * - Stores encrypted credential vaults inside a verified PRIVATE GitHub repository using
+ *   strong encryption (scrypt N=65536 + HKDF-SHA256 + AES-256-GCM + AAD), with Magpie-style
+ *   in-panel GitHub repository & Token authorization settings.
  * - Synchronously registers the decoupled Cordis service `wgqAuth` (`ctx.provide('wgqAuth', service)`),
  *   so consumer plugins can lazily probe `ctx.get('wgqAuth')` with zero hard dependencies.
- * - Lazily mounts `/auth/api` on `ctx.webServer` (non-blocking across Web / TUI / Headless profiles).
- * - Automatically zeros in-memory master key and releases service on Cordis fiber disposal.
+ * - Automatically zeros in-memory keys on DSH sign-out, expiry, account switch, or plugin disposal.
  */
 import { attachConnectionWatcher } from './lib/admission.js';
 import { API_PREFIX, createAuthApiHandler } from './lib/api-router.js';
+import { DshAccountBridge } from './lib/dsh-account.js';
 import { createWgqAuthService, SERVICE_NAME } from './lib/service.js';
 import { VaultSessionManager } from './lib/session-manager.js';
 
@@ -29,13 +33,25 @@ export function apply(ctx, config = {}) {
     }
   };
 
-  const sessionManager = new VaultSessionManager({
+  const storeOpts = {
     dataDir: config?.dataDir || undefined,
+  };
+
+  const dshAccountBridge = new DshAccountBridge(ctx, {
+    storeOpts,
+    accountService: config?.accountService || undefined,
+  });
+
+  const sessionManager = new VaultSessionManager({
+    ctx,
+    dataDir: config?.dataDir || undefined,
+    dshAccountBridge,
     onStateChange: (status) => {
       safeEmit('wgq-auth/state-changed', {
         state: status.state,
         unlocked: status.unlocked,
         expiresAt: status.expiresAt,
+        dshSignedIn: Boolean(status.dshAccount?.signedIn),
       });
     },
     onInventoryChange: (detail) => {
@@ -57,14 +73,30 @@ export function apply(ctx, config = {}) {
     ctx[SERVICE_NAME] = authService;
   }
 
-  // 2. Always zero in-memory master key when plugin unloads or reloads
+  // 2. Always zero in-memory keys and stop account watchers when plugin unloads or reloads
   if (typeof ctx.effect === 'function') {
     ctx.effect(() => () => {
       sessionManager.dispose();
+      dshAccountBridge.dispose();
     }, 'wgq-auth: dispose vault session');
   }
 
-  // 3. Lazily attach HTTP management API on webServer (non-blocking)
+  // 3. Lazily refresh local DSH account presence (zero network I/O) once deepseekAccount mounts
+  if (typeof ctx.inject === 'function') {
+    try {
+      ctx.inject(['deepseekAccount'], () => {
+        void sessionManager.refreshDshAccount({ fetchProfile: false, autoAuthorize: true }).catch(() => {});
+      });
+    } catch {
+      // ignore on profiles without deepseekAccount
+    }
+  } else if (config?.accountService || ctx?.deepseekAccount) {
+    queueMicrotask(() => {
+      void sessionManager.refreshDshAccount({ fetchProfile: false, autoAuthorize: true }).catch(() => {});
+    });
+  }
+
+  // 4. Lazily attach HTTP management API on webServer (non-blocking)
   const registerWeb = (targetCtx) => {
     const webServer = typeof targetCtx.get === 'function' ? targetCtx.get('webServer') : targetCtx.webServer;
     if (!webServer || typeof webServer.register !== 'function') return;
