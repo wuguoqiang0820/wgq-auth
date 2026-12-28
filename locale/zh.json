@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "凭据与鉴权中心",
-    "description": "通过 DSH 官方账号登录进入设置与授权，将 SSH 主机与通用账号强加密（scrypt + AES-256-GCM）同步存储在 GitHub 私有仓库中，并向其他 DSH 插件按需安全注入。"
+    "description": "免登录直入，只需配置 GitHub 私有仓库与 Token，即可将 SSH 主机、通用账号与 DSH 插件配置强加密（scrypt + AES-256-GCM）同步托管并跨机一键恢复。"
   }
 }

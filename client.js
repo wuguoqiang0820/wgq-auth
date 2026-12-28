@@ -1,8 +1,8 @@
 /**
  * @wgq/dsh-auth — DSH Web Client half (lazy-CJS, zero external dependencies).
  *
- * - Authenticated via official DSH Account (`ctx.accountSignIn` / `ctx.deepseekAccount`).
- * - Magpie-style in-panel GitHub Private Repository & PAT Token authorization settings.
+ * - Login-free direct entry: simply configure your GitHub Private Repository, PAT Token,
+ *   and strong encryption passphrase (Magpie-style) to enable encrypted sync, injection & restore.
  * - Strong encryption (`scrypt N=65536 + HKDF-SHA256 + AES-256-GCM + AAD`) stored in a verified PRIVATE GitHub repo.
  * - Styled natively with `@wgq/workbench-ui` tokens + automatic `--dsw-alias-*` DSH host bridge.
  * - Zero boot overhead & zero plaintext secret rendering.
@@ -21,8 +21,6 @@ window.__ModuleLoader__.load({
     const API_BASE = '/auth/api';
     const FINE_GRAINED_PAT_URL = 'https://github.com/settings/personal-access-tokens/new';
     const CLASSIC_PAT_URL = 'https://github.com/settings/tokens/new?scopes=repo&description=DSH%20Auth%20Vault';
-
-    let activeClientCtx = null;
 
     /* @workbench-css */
     const CSS = `
@@ -210,48 +208,6 @@ window.__ModuleLoader__.load({
   flex-wrap: wrap;
 }
 
-.au-user-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 10px 4px 5px;
-  border-radius: 999px;
-  background: var(--wb-surface-1);
-  border: 1px solid var(--wb-border-1);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--wb-text-1);
-  max-width: 220px;
-}
-
-.au-avatar {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--wb-brand-soft);
-  color: var(--wb-brand);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 700;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.au-avatar-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.au-user-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .au-banner {
   display: flex;
   align-items: center;
@@ -434,18 +390,6 @@ window.__ModuleLoader__.load({
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.au-gate-points {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: var(--wb-radius-md);
-  background: var(--wb-surface-2);
-  border: 1px solid var(--wb-border-1);
-  font-size: 12.5px;
-  color: var(--wb-text-2);
 }
 
 .au-toolbar {
@@ -1015,7 +959,7 @@ window.__ModuleLoader__.load({
     }
 
     function formatRemaining(expiresAt, nowMs) {
-      if (!expiresAt) return '跟随 DSH 账号';
+      if (!expiresAt) return '持续保持';
       const diff = Math.max(0, Math.floor((expiresAt - nowMs) / 1000));
       if (diff <= 0) return '即将暂停';
       const mins = Math.floor(diff / 60);
@@ -1159,7 +1103,7 @@ window.__ModuleLoader__.load({
 
     function DetailBadge({ subject } = {}) {
       if (subject && (subject.kind !== 'bundle' || subject.pkg?.name !== PKG_NAME)) return null;
-      return h('span', { className: 'au-badge-pill' }, 'DSH 账号 · GitHub 私库强加密');
+      return h('span', { className: 'au-badge-pill' }, 'GitHub 私库强加密 · 免登录');
     }
 
     function AuthWorkbenchPanel() {
@@ -1168,13 +1112,12 @@ window.__ModuleLoader__.load({
       const [loading, setLoading] = useState(true);
       const [busy, setBusy] = useState(false);
       const [status, setStatus] = useState(null);
-      const [dshAccount, setDshAccount] = useState(null);
       const [githubSync, setGithubSync] = useState(null);
       const [legacyVault, setLegacyVault] = useState({ available: false });
       const [sshHosts, setSshHosts] = useState([]);
       const [accounts, setAccounts] = useState([]);
       const [audit, setAudit] = useState([]);
-      const [tab, setTab] = useState('ssh');
+      const [tab, setTab] = useState('github');
       const [nowMs, setNowMs] = useState(() => Date.now());
       const [toast, setToast] = useState(null);
 
@@ -1208,7 +1151,6 @@ window.__ModuleLoader__.load({
 
       // Security tab forms
       const [policyDraft, setPolicyDraft] = useState({
-        autoAuthorizeWithDshAccount: true,
         autoLockMinutes: 0,
         lockOnIdle: true,
         allowAgentResolve: false,
@@ -1241,6 +1183,7 @@ window.__ModuleLoader__.load({
       const [restoreLog, setRestoreLog] = useState(null);
 
       const autoPulledRef = useRef(false);
+      const initialTabPickedRef = useRef(false);
 
       const notify = useCallback((type, text) => {
         setToast({ type, text, id: Date.now() });
@@ -1254,16 +1197,23 @@ window.__ModuleLoader__.load({
 
       const hydrateFromOverview = useCallback((data, { preserveGhSecrets = true } = {}) => {
         setStatus(data.status || null);
-        setDshAccount(data.dshAccount || data.status?.dshAccount || null);
         setGithubSync(data.githubSync || null);
         setLegacyVault(data.legacyVault || { available: false });
         setSshHosts(Array.isArray(data.sshHosts) ? data.sshHosts : []);
         setAccounts(Array.isArray(data.accounts) ? data.accounts : []);
         setAudit(Array.isArray(data.audit) ? data.audit : []);
 
+        if (!initialTabPickedRef.current) {
+          initialTabPickedRef.current = true;
+          if (data.githubSync?.ready) {
+            setTab('ssh');
+          } else {
+            setTab('github');
+          }
+        }
+
         if (data.status?.policy) {
           setPolicyDraft({
-            autoAuthorizeWithDshAccount: data.status.policy.autoAuthorizeWithDshAccount !== false,
             autoLockMinutes: Number(data.status.policy.autoLockMinutes || 0),
             lockOnIdle: Boolean(data.status.policy.lockOnIdle),
             allowAgentResolve: Boolean(data.status.policy.allowAgentResolve),
@@ -1320,45 +1270,13 @@ window.__ModuleLoader__.load({
         });
       }, [status?.unlocked, githubSync?.ready, githubSync?.autoPullOnOpen, hydrateFromOverview, notify]);
 
-      // Subscribe to native DSH client account-ui changes so login/logout updates this panel immediately
-      useEffect(() => {
-        const clientCtx = activeClientCtx;
-        if (!clientCtx || typeof clientCtx.on !== 'function') return undefined;
-        let dispose;
-        try {
-          dispose = clientCtx.on('account-ui/change', () => {
-            autoPulledRef.current = false;
-            void loadOverview({ silent: true, preserveGhSecrets: true });
-          });
-        } catch {
-          return undefined;
-        }
-        return () => {
-          if (typeof dispose === 'function') dispose();
-        };
-      }, [loadOverview]);
-
       useEffect(() => {
         if (!status?.unlocked || !status?.expiresAt) return undefined;
         const timer = setInterval(() => setNowMs(Date.now()), 1000);
         return () => clearInterval(timer);
       }, [status?.unlocked, status?.expiresAt]);
 
-      const openDshSignIn = () => {
-        const signInSvc = typeof activeClientCtx?.get === 'function' ? activeClientCtx.get('accountSignIn') : null;
-        if (signInSvc && typeof signInSvc.open === 'function') {
-          try {
-            signInSvc.open();
-            return;
-          } catch (err) {
-            notify('err', err?.message || '无法拉起 DSH 登录弹窗');
-            return;
-          }
-        }
-        notify('err', '请点击左下角侧边栏的 DSH 账号菜单完成登录，随后点击「刷新状态」');
-      };
-
-      const handleAuthorizeWithDsh = async () => {
+      const handleResumeService = async () => {
         setBusy(true);
         try {
           const res = await apiFetch('/auth/authorize', {
@@ -1366,7 +1284,7 @@ window.__ModuleLoader__.load({
             body: JSON.stringify({ autoPull: true }),
           });
           hydrateFromOverview(res);
-          notify('ok', '已通过 DSH 账号恢复授权，其他插件现可按需注入凭据');
+          notify('ok', '已恢复跨插件凭据注入服务');
         } catch (err) {
           notify('err', err.message);
         } finally {
@@ -1379,7 +1297,7 @@ window.__ModuleLoader__.load({
         try {
           await apiFetch('/auth/lock', { method: 'POST', body: '{}' });
           setProbeLog(null);
-          notify('ok', '已暂停跨插件授权并清空内存密钥');
+          notify('ok', '已暂停跨插件凭据注入并清空内存密钥');
           await loadOverview({ silent: true });
         } catch (err) {
           notify('err', err.message);
@@ -2006,8 +1924,6 @@ window.__ModuleLoader__.load({
 
       const testedOkCount = useMemo(() => sshHosts.filter((x) => x.lastTestOk === true).length, [sshHosts]);
 
-      const dshDisplayName = dshAccount?.name || dshAccount?.contact || dshAccount?.userId || 'DSH 账号';
-
       const renderProbeTerminal = () => {
         if (!probeLog) return null;
         const r = probeLog.result || {};
@@ -2042,67 +1958,27 @@ window.__ModuleLoader__.load({
         );
       };
 
-      const renderGate = () => {
-        const unavailable = status?.state === 'dsh-unavailable';
-        const paused = Boolean(dshAccount?.signedIn && !status?.unlocked);
-
-        if (paused) {
-          return h(
-            'div',
-            { className: 'au-gate-card' },
-            h(
-              'div',
-              { className: 'au-brand-box' },
-              h('div', { className: 'au-logo' }, h(ShieldSvg, { size: 22 })),
-              h(
-                'div',
-                null,
-                h('h2', { className: 'au-card-title' }, '跨插件凭据授权已暂停'),
-                h('p', { className: 'au-sub' }, `当前已登录 DSH 账号「${dshDisplayName}」，内存密钥已清零。点击下方按钮即可立即恢复授权，无需重复输入主密码。`),
-              ),
-            ),
-            h(
-              'div',
-              { className: 'au-actions' },
-              h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy, onClick: handleAuthorizeWithDsh }, busy ? '授权中...' : '使用当前 DSH 账号恢复授权'),
-              h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => loadOverview() }, '刷新状态'),
-            ),
-          );
-        }
-
-        return h(
+      const renderPausedCard = () => h(
+        'div',
+        { className: 'au-gate-card' },
+        h(
           'div',
-          { className: 'au-gate-card' },
+          { className: 'au-brand-box' },
+          h('div', { className: 'au-logo' }, h(ShieldSvg, { size: 22 })),
           h(
             'div',
-            { className: 'au-brand-box' },
-            h('div', { className: 'au-logo' }, h(ShieldSvg, { size: 22 })),
-            h(
-              'div',
-              null,
-              h('h2', { className: 'au-card-title' }, unavailable ? 'DSH 账号服务未就绪' : '请登录 DSH 账号进入设置与授权'),
-              h('p', { className: 'au-sub' }, unavailable
-                ? '当前 DSH 运行环境未挂载 @deepseek-ai/dsh-deepseek-account 服务，安全门禁处于锁定状态。'
-                : '本凭据中心已改为通过 DeepSeek Harness (DSH) 官方账号登录鉴权；登录 DSH 账号后即可进入配置 GitHub 私有仓库、管理 SSH 与通用账号并向其他插件安全授权注入。'),
-            ),
+            null,
+            h('h2', { className: 'au-card-title' }, '跨插件凭据注入已暂停'),
+            h('p', { className: 'au-sub' }, '内存密钥已临时清零，其他插件暂时无法解析凭据。无需登录，点击下方按钮即可立即恢复。'),
           ),
-          h(
-            'div',
-            { className: 'au-gate-points' },
-            h('div', null, '1. 身份准入：直接复用 DSH 官方账号登录态，退出 DSH 账号后立即清零全部内存密钥。'),
-            h('div', null, '2. 强加密云端托管：所有 SSH 密码/私钥与通用账号均经 scrypt (N=65536) + HKDF-SHA256 + AES-256-GCM 强加密后存入您的 GitHub 私有仓库（强制校验 Private 私库，拦截公开库）。'),
-            h('div', null, '3. Magpie 风格配置：进入后可在面板内直接配置 github://owner/repo、GitHub PAT Token 授权与仓库强加密口令，支持一键建私库与多端自动同步。'),
-          ),
-          h(
-            'div',
-            { className: 'au-actions' },
-            !unavailable
-              ? h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy, onClick: openDshSignIn }, '使用 DSH 账号登录')
-              : null,
-            h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => loadOverview() }, '刷新登录状态'),
-          ),
-        );
-      };
+        ),
+        h(
+          'div',
+          { className: 'au-actions' },
+          h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy, onClick: handleResumeService }, busy ? '恢复中...' : '恢复跨插件注入服务'),
+          h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => loadOverview() }, '刷新状态'),
+        ),
+      );
 
       const renderGitHubTab = () => {
         const gh = githubSync || {};
@@ -2252,7 +2128,7 @@ window.__ModuleLoader__.load({
                   value: ghForm.passphrase,
                   onChange: (e) => setGhForm((f) => ({ ...f, passphrase: e.target.value })),
                 }),
-                h('div', { className: 'au-sub' }, '所有 SSH 密码、私钥和通用账号在离开本机前均用此口令进行 scrypt + AES-256-GCM 强加密；GitHub 私库中只存密文。口令本身以 DSH 账号绑定的本地密文封装保存，本机无需重复输入。'),
+                h('div', { className: 'au-sub' }, '所有 SSH 密码、私钥和通用账号在离开本机前均用此口令进行 scrypt + AES-256-GCM 强加密；GitHub 私库中只存密文。口令本身经 AES-256-GCM 封装保存在本机（0600），本机无需重复输入。'),
               ),
             ),
 
@@ -2538,7 +2414,7 @@ window.__ModuleLoader__.load({
               h('h3', { className: 'au-card-title' }, '新电脑一键恢复引导（3 步迁移整套 DSH 环境）'),
               h('span', { className: 'au-pill au-pill-purple' }, '分片强加密 · dsh-plugins.enc.json + dsh-config.enc.json'),
             ),
-            h('div', { className: 'au-sub' }, '1) 新机安装 DSH 并登录同一个 DSH 账号 → 2) 运行下方一行命令安装凭据中心 → 3) 连接同一个 GitHub 私有仓库与加密口令，点击下方「拉取私库并预览恢复差异」即可一键装回全部插件、配置与 API Key。'),
+            h('div', { className: 'au-sub' }, '1) 新机安装好 DSH → 2) 运行下方一行命令安装凭据中心 → 3) 无需登录，直接配置同一个 GitHub 私有仓库、Token 与加密口令，点击下方「拉取私库并预览恢复差异」即可一键装回全部插件、配置与 API Key。'),
             h(
               'div',
               { className: 'au-input-row' },
@@ -2879,21 +2755,11 @@ window.__ModuleLoader__.load({
           h(
             'form',
             { className: 'au-card', onSubmit: savePolicy },
-            h('h3', { className: 'au-card-title' }, 'DSH 账号与注入授权策略'),
-            h(
-              'label',
-              { className: 'au-check-row' },
-              h('input', {
-                type: 'checkbox',
-                checked: policyDraft.autoAuthorizeWithDshAccount,
-                onChange: (e) => setPolicyDraft((p) => ({ ...p, autoAuthorizeWithDshAccount: e.target.checked })),
-              }),
-              '检测到 DSH 账号已登录时自动进入并开启跨插件授权',
-            ),
+            h('h3', { className: 'au-card-title' }, '跨插件注入安全策略'),
             h(
               'div',
               { className: 'au-field' },
-              h('label', { className: 'au-label' }, '空闲自动暂停授权（分钟，0 = 跟随 DSH 账号登录态）'),
+              h('label', { className: 'au-label' }, '空闲自动暂停注入（分钟，0 = 持续保持不自动暂停）'),
               h('input', {
                 type: 'number',
                 min: 0,
@@ -2981,7 +2847,7 @@ window.__ModuleLoader__.load({
               'form',
               { className: 'au-card', onSubmit: handleImportLegacyVault },
               h('h3', { className: 'au-card-title' }, '迁移旧版主密码凭据库'),
-              h('div', { className: 'au-sub' }, `检测到本机存在旧版主密码加密文件（v${legacyVault.version || 1}，更新于 ${formatTime(legacyVault.updatedAt)}）。输入旧主密码即可一次性解密并合并导入当前 DSH 账号 + GitHub 私库中。`),
+              h('div', { className: 'au-sub' }, `检测到本机存在旧版主密码加密文件（v${legacyVault.version || 1}，更新于 ${formatTime(legacyVault.updatedAt)}）。输入旧主密码即可一次性解密并合并导入当前 GitHub 私库中。`),
               h(
                 'div',
                 { className: 'au-input-row' },
@@ -3004,7 +2870,7 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'au-card-head' },
-            h('h3', { className: 'au-card-title' }, '跨插件鉴权、DSH 授权与 GitHub 同步审计日志'),
+            h('h3', { className: 'au-card-title' }, '跨插件注入与 GitHub 同步审计日志'),
             h('button', { type: 'button', className: 'au-btn au-btn-xs au-btn-danger', disabled: busy, onClick: handleClearAudit }, '清空日志'),
           ),
           audit.length === 0
@@ -3071,43 +2937,29 @@ window.__ModuleLoader__.load({
                 'div',
                 null,
                 h('h1', { className: 'au-title' }, '凭据与鉴权中心'),
-                h('p', { className: 'au-sub' }, '通过 DSH 账号登录鉴权 · 凭据强加密同步至 GitHub 私有仓库 · 跨插件安全按需注入'),
+                h('p', { className: 'au-sub' }, '免登录直入 · 配置 GitHub 私有仓库强加密同步（scrypt + AES-256-GCM）· 跨插件安全注入与环境一键恢复'),
               ),
             ),
             h(
               'div',
               { className: 'au-actions' },
-              dshAccount?.signedIn
-                ? h(
-                    'span',
-                    { className: 'au-user-chip', title: dshAccount.contact || dshAccount.userId || dshDisplayName },
-                    h(
-                      'span',
-                      { className: 'au-avatar' },
-                      dshAccount.avatarUrl
-                        ? h('img', { className: 'au-avatar-img', src: dshAccount.avatarUrl, alt: dshDisplayName })
-                        : String(dshDisplayName || 'D').slice(0, 1).toUpperCase(),
-                    ),
-                    h('span', { className: 'au-user-label' }, dshDisplayName),
-                  )
-                : null,
               status?.unlocked
-                ? h('span', { className: 'au-pill au-pill-ok' }, h('span', { className: 'au-dot au-dot-ok' }), `已授权 · ${formatRemaining(status.expiresAt, nowMs)}`)
-                : h('span', { className: 'au-pill au-pill-warn' }, h('span', { className: 'au-dot au-dot-warn' }), dshAccount?.signedIn ? '授权已暂停' : '未登录 DSH 账号'),
+                ? h('span', { className: 'au-pill au-pill-ok' }, h('span', { className: 'au-dot au-dot-ok' }), githubSync?.ready ? `GitHub 私库已连 · ${formatRemaining(status.expiresAt, nowMs)}` : `服务运行中 · 待配置 GitHub`)
+                : h('span', { className: 'au-pill au-pill-warn' }, h('span', { className: 'au-dot au-dot-warn' }), '注入已暂停'),
               status?.unlocked && githubSync?.ready
                 ? h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => handleGitHubSync('sync') }, '同步 GitHub')
                 : null,
               h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => loadOverview() }, '刷新'),
               status?.unlocked
-                ? h('button', { type: 'button', className: 'au-btn au-btn-danger', disabled: busy, onClick: handleLock }, '暂停授权')
+                ? h('button', { type: 'button', className: 'au-btn au-btn-danger', disabled: busy, onClick: handleLock }, '暂停注入')
                 : null,
             ),
           ),
 
           loading
-            ? h('div', { className: 'au-empty' }, '正在检测 DSH 账号登录态与凭据中心状态...')
+            ? h('div', { className: 'au-empty' }, '正在加载凭据中心与 GitHub 同步状态...')
             : (!status?.unlocked
-              ? renderGate()
+              ? renderPausedCard()
               : h(
                   React.Fragment,
                   null,
@@ -3118,10 +2970,12 @@ window.__ModuleLoader__.load({
                         h(
                           'div',
                           { className: 'au-banner-text' },
-                          h('div', { className: 'au-banner-title' }, '请配置 GitHub 私有仓库与 Token 授权（类似 Magpie）'),
-                          h('div', { className: 'au-sub' }, '配置私有仓库后，您的所有 SSH 服务器与账号密码都将自动强加密（scrypt + AES-256-GCM）同步保存在私有 GitHub 仓库中。'),
+                          h('div', { className: 'au-banner-title' }, '只需配置好 GitHub 私有仓库、Token 与加密口令即可启用云端强加密同步'),
+                          h('div', { className: 'au-sub' }, '无需任何额外账号登录。配置私有仓库后，您的所有 SSH 服务器、通用账号与 DSH 环境快照都会自动强加密保存在私有 GitHub 仓库中。'),
                         ),
-                        h('button', { type: 'button', className: 'au-btn au-btn-primary au-btn-xs', onClick: () => setTab('github') }, '前往配置 GitHub 私库'),
+                        tab !== 'github'
+                          ? h('button', { type: 'button', className: 'au-btn au-btn-primary au-btn-xs', onClick: () => setTab('github') }, '前往配置 GitHub 私库')
+                          : null,
                       )
                     : null,
                   h(
@@ -3130,16 +2984,16 @@ window.__ModuleLoader__.load({
                     h(
                       'div',
                       { className: 'au-stat' },
-                      h('div', { className: 'au-stat-label' }, h('span', { className: 'au-dot au-dot-ok' }), 'DSH 账号授权'),
-                      h('div', { className: 'au-stat-val' }, dshDisplayName),
-                      h('div', { className: 'au-stat-sub' }, `${formatRemaining(status.expiresAt, nowMs)} · wgqAuth v1`),
+                      h('div', { className: 'au-stat-label' }, h('span', { className: `au-dot ${githubSync?.ready ? 'au-dot-ok' : 'au-dot-warn'}` }), 'GitHub 私库存储'),
+                      h('div', { className: 'au-stat-val' }, githubSync?.ready ? `${githubSync.owner}/${githubSync.repo}` : '待配置'),
+                      h('div', { className: 'au-stat-sub' }, githubSync?.ready ? `AES-256-GCM · rev ${githubSync.remoteRevision}` : '填写私库、Token 与口令即可启用'),
                     ),
                     h(
                       'div',
                       { className: 'au-stat' },
-                      h('div', { className: 'au-stat-label' }, h('span', { className: `au-dot ${githubSync?.ready ? 'au-dot-ok' : 'au-dot-warn'}` }), 'GitHub 私库存储'),
-                      h('div', { className: 'au-stat-val' }, githubSync?.ready ? `${githubSync.owner}/${githubSync.repo}` : '未配置'),
-                      h('div', { className: 'au-stat-sub' }, githubSync?.ready ? `AES-256-GCM · rev ${githubSync.remoteRevision}` : '点击「GitHub 私库同步」配置'),
+                      h('div', { className: 'au-stat-label' }, h('span', { className: 'au-dot au-dot-ok' }), '跨插件注入服务'),
+                      h('div', { className: 'au-stat-val' }, '运行中'),
+                      h('div', { className: 'au-stat-sub' }, `${formatRemaining(status.expiresAt, nowMs)} · wgqAuth v1`),
                     ),
                     h(
                       'div',
@@ -3499,7 +3353,6 @@ window.__ModuleLoader__.load({
     }
 
     function apply(ctx) {
-      activeClientCtx = ctx;
       try {
         ctx.slots.inject('main', () =>
           ctx.slots.register({ name: 'main', key: PANEL_KEY }, AuthWorkbenchPanel),

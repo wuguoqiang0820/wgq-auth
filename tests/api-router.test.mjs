@@ -5,7 +5,6 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import test from 'node:test';
 import { API_PREFIX, createAuthApiHandler } from '../lib/api-router.js';
-import { DshAccountBridge } from '../lib/dsh-account.js';
 import { createWgqAuthService } from '../lib/service.js';
 import { VaultSessionManager } from '../lib/session-manager.js';
 
@@ -46,7 +45,7 @@ async function invoke(handler, method, subPath, body = null, { peer = { id: 'tes
   };
 }
 
-test('API router enforces fail-closed admission when peer is missing', async () => {
+test('API router enforces fail-closed DSH Web admission when peer is missing', async () => {
   const dataDir = makeTempDir();
   const mgr = new VaultSessionManager({ dataDir, kdfParams: FAST_KDF });
   const svc = createWgqAuthService(mgr);
@@ -62,10 +61,9 @@ test('API router enforces fail-closed admission when peer is missing', async () 
   }
 });
 
-test('API router enforces DSH account gate, GitHub private repo config & sync, and NEVER leaks any secrets', async () => {
+test('API router requires zero login, configures GitHub private repo & env restore, and NEVER leaks any secrets', async () => {
   const dataDir = makeTempDir();
   const dshHome = makeTempDir();
-  let signedIn = false;
   const remoteFiles = new Map(); // filePath -> { sha, envelope }
   let pushCounter = 0;
 
@@ -91,30 +89,10 @@ test('API router enforces DSH account gate, GitHub private repo config & sync, a
     '',
   ].join('\n'));
 
-  const mockAccount = {
-    async getState() {
-      return { status: signedIn ? 'credential-stored' : 'signed-out', links: {}, attempt: null };
-    },
-    async getPlatformSession() {
-      return signedIn
-        ? { origin: 'https://platform.deepseek.com', token: 'DSH_SECRET_SESSION_TOKEN_999', userId: 'u_api_1' }
-        : null;
-    },
-    async getProfile() {
-      return signedIn
-        ? { status: 'ready', value: { id: 'u_api_1', name: 'API User', contact: '138****9999' } }
-        : null;
-    },
-  };
-  const mockCtx = { get: (k) => (k === 'deepseekAccount' ? mockAccount : undefined) };
-  const bridge = new DshAccountBridge(mockCtx, { storeOpts: { dataDir } });
-
   const mgr = new VaultSessionManager({
-    ctx: mockCtx,
     dataDir,
     dshHome,
     kdfParams: FAST_KDF,
-    dshAccountBridge: bridge,
     envDeps: {
       async runDshPluginAdd() {},
     },
@@ -159,27 +137,17 @@ test('API router enforces DSH account gate, GitHub private repo config & sync, a
   const svc = createWgqAuthService(mgr, {
     probeSshConnection: async () => ({ ok: true, stage: 'auth', latencyMs: 18, fingerprint: 'SHA256:ABC', remoteOs: 'Linux' }),
   });
-  const handler = createAuthApiHandler(mockCtx, mgr, svc);
+  const handler = createAuthApiHandler({}, mgr, svc);
 
   try {
-    // 1. DSH signed out -> overview shows dsh-signed-out, protected routes reject with 401
-    const st0 = await invoke(handler, 'GET', '/overview');
-    assert.equal(st0.status, 200);
-    assert.equal(st0.json.status.state, 'dsh-signed-out');
-    assert.equal(st0.json.dshAccount.signedIn, false);
-
-    const blocked = await invoke(handler, 'GET', '/ssh');
-    assert.equal(blocked.status, 401);
-    assert.equal(blocked.json.code, 'AUTH_DSH_ACCOUNT_REQUIRED');
-
-    // 2. Sign in to DSH account -> overview auto-authorizes
-    signedIn = true;
+    // 1. Direct entry with ZERO login -> unlocked immediately, GitHub not yet configured
     const st1 = await invoke(handler, 'GET', '/overview');
     assert.equal(st1.status, 200);
+    assert.equal(st1.json.status.authMode, 'github-direct');
     assert.equal(st1.json.status.unlocked, true);
-    assert.equal(st1.json.dshAccount.name, 'API User');
+    assert.equal(st1.json.githubSync.ready, false);
 
-    // 3. Binding GitHub without setting an explicit user passphrase is rejected safely
+    // 2. Binding GitHub without setting an explicit user passphrase is rejected safely
     const ghNoPass = await invoke(handler, 'PUT', '/github/config', {
       repoUrl: 'github://api-owner/private-vault',
       token: 'github_pat_11ULTRASECRETTOKEN9999',
@@ -187,7 +155,7 @@ test('API router enforces DSH account gate, GitHub private repo config & sync, a
     assert.equal(ghNoPass.status, 400);
     assert.equal(ghNoPass.json.code, 'AUTH_PASSPHRASE_REQUIRED');
 
-    // 4. Configure Magpie-style GitHub Private Repo + Token + Strong Passphrase
+    // 3. Configure Magpie-style GitHub Private Repo + Token + Strong Passphrase
     const ghTest = await invoke(handler, 'POST', '/github/test', {
       repoUrl: 'github://api-owner/private-vault',
       token: 'github_pat_11ULTRASECRETTOKEN9999',
@@ -206,7 +174,7 @@ test('API router enforces DSH account gate, GitHub private repo config & sync, a
     assert.equal(ghSave.json.githubSync.ready, true);
     assert.equal(ghSave.json.githubSync.repoPrivateVerified, true);
 
-    // 4b. Attempting pull with a WRONG passphrase rejects with 401 and does NOT corrupt local vault
+    // 3b. Attempting pull with a WRONG passphrase rejects with 401 and does NOT corrupt local vault
     const badPull = await invoke(handler, 'PUT', '/github/config', {
       repoUrl: 'github://api-owner/private-vault',
       passphrase: 'WrongPassphrase#000',
@@ -214,7 +182,6 @@ test('API router enforces DSH account gate, GitHub private repo config & sync, a
     });
     assert.equal(badPull.status, 401);
     assert.equal(badPull.json.code, 'AUTH_INVALID_PASSWORD');
-    // Re-authorizing after lock still decrypts local vault cleanly
     await invoke(handler, 'POST', '/auth/lock', {});
     const stillOk = await invoke(handler, 'POST', '/auth/authorize', {});
     assert.equal(stillOk.status, 200);
@@ -292,12 +259,11 @@ test('API router enforces DSH account gate, GitHub private repo config & sync, a
     // 7. Verify ZERO secret leakage across EVERY HTTP response AND ALL GitHub ciphertext shards
     const allRemoteShards = [...remoteFiles.values()].map((v) => JSON.stringify(v.envelope)).join('\n');
     const allPayloads = [
-      st0.raw, st1.raw, ghTest.raw, ghSave.raw, cSsh.raw, cAcc.raw, tested.raw, ov.raw,
+      st1.raw, ghTest.raw, ghSave.raw, cSsh.raw, cAcc.raw, tested.raw, ov.raw,
       envInspect.raw, envPush.raw, envPreview.raw, envRestore.raw, envRollback.raw,
       allRemoteShards,
     ].join('\n');
     for (const secret of [
-      'DSH_SECRET_SESSION_TOKEN_999',
       'DSH_LOCAL_RECORD_SECRET_NEVER_LEAK',
       'sk-UltraSecretApiKeyRef999',
       'github_pat_11ULTRASECRETTOKEN9999',
@@ -311,7 +277,7 @@ test('API router enforces DSH account gate, GitHub private repo config & sync, a
       assert.equal(allPayloads.includes(secret), false, `API/remote leaked secret: ${secret}`);
     }
 
-    // 8. Pause authorization -> protected routes reject with 423; re-authorize via DSH succeeds
+    // 8. Pause injection -> protected routes reject with 423; resume without login succeeds
     await invoke(handler, 'POST', '/auth/lock', {});
     const lockedRead = await invoke(handler, 'GET', '/ssh');
     assert.equal(lockedRead.status, 423);
@@ -323,7 +289,6 @@ test('API router enforces DSH account gate, GitHub private repo config & sync, a
     assert.equal(reAuth.json.sshHosts.length, 1);
   } finally {
     mgr.dispose();
-    bridge.dispose();
     fs.rmSync(dataDir, { recursive: true, force: true });
     fs.rmSync(dshHome, { recursive: true, force: true });
   }

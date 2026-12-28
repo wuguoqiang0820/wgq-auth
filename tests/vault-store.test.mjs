@@ -4,48 +4,26 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { deriveKey } from '../lib/crypto.js';
-import { DshAccountBridge } from '../lib/dsh-account.js';
-import { resolveAccountSecretsPath, resolveAccountVaultPath, resolveLegacyVaultPath } from '../lib/paths.js';
+import { deriveKey, encryptVaultPayload } from '../lib/crypto.js';
+import {
+  resolveAccountSecretsPath,
+  resolveAccountVaultPath,
+  resolveIdentityCachePath,
+  resolveLegacyVaultPath,
+} from '../lib/paths.js';
 import { VaultSessionManager } from '../lib/session-manager.js';
+import {
+  LOCAL_WORKSPACE_KEY,
+  resolveSealRootKey,
+  writeAccountSecretsSealed,
+  writeAccountSyncConfig,
+  writeAccountVaultEnvelope,
+} from '../lib/vault-store.js';
 
 const FAST_KDF = { name: 'scrypt', N: 1024, r: 8, p: 1, keyLen: 32 };
 
 function makeTempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'wgq-auth-test-'));
-}
-
-function makeMockDshAccount(initial = { signedIn: true, userId: 'u_alice', name: 'Alice', token: 'tok_alice' }) {
-  const state = { ...initial };
-  const handlers = new Map();
-  const accountService = {
-    async getState() {
-      return { status: state.signedIn ? 'credential-stored' : 'signed-out', links: {}, attempt: null };
-    },
-    async getPlatformSession() {
-      if (!state.signedIn) return null;
-      return { origin: 'https://platform.deepseek.com', token: state.token, userId: state.userId };
-    },
-    async getProfile() {
-      if (!state.signedIn) return null;
-      return {
-        status: 'ready',
-        value: { id: state.userId, name: state.name, contact: '138****1111', avatarUrl: null },
-      };
-    },
-  };
-  const ctx = {
-    get: (k) => (k === 'deepseekAccount' ? accountService : undefined),
-    on: (ev, fn) => {
-      if (!handlers.has(ev)) handlers.set(ev, new Set());
-      handlers.get(ev).add(fn);
-      return () => handlers.get(ev).delete(fn);
-    },
-  };
-  const emit = (ev) => {
-    for (const fn of handlers.get(ev) || []) fn();
-  };
-  return { state, accountService, ctx, emit };
 }
 
 function makeInMemoryGitHubDeps() {
@@ -112,38 +90,27 @@ function makeInMemoryGitHubDeps() {
   };
 }
 
-test('DSH-account vault lifecycle: gate, CRUD, strong encryption, GitHub auto-sync, cross-device pull, account isolation & legacy v1 import', async () => {
+test('Login-free vault lifecycle: direct ready, GitHub private repo config & auto-sync, cross-device pull, passphrase rotation & legacy v1 import', async () => {
   const dataDir = makeTempDir();
   const dataDirDevice2 = makeTempDir();
   let fakeNow = 1_700_000_000_000;
-  const dsh = makeMockDshAccount({ signedIn: false, userId: 'u_alice', name: 'Alice', token: 'tok_alice' });
   const gh = makeInMemoryGitHubDeps();
 
-  const bridge = new DshAccountBridge(dsh.ctx, { storeOpts: { dataDir } });
   const mgr = new VaultSessionManager({
-    ctx: dsh.ctx,
     dataDir,
     kdfParams: FAST_KDF,
     now: () => fakeNow,
-    dshAccountBridge: bridge,
     githubDeps: gh.githubDeps,
   });
 
   try {
-    // 1. Signed out -> fail-closed
-    await mgr.refreshDshAccount({ fetchProfile: true });
-    assert.equal(mgr.getStatus().state, 'dsh-signed-out');
-    assert.equal(mgr.getStatus().unlocked, false);
-    await assert.rejects(() => mgr.authorizeWithDshAccount(), (e) => e.code === 'AUTH_DSH_ACCOUNT_REQUIRED');
+    // 1. Immediately ready with ZERO login required
+    const st = await mgr.ensureReady();
+    assert.equal(st.authMode, 'github-direct');
+    assert.equal(st.state, 'unlocked');
+    assert.equal(st.unlocked, true);
 
-    // 2. Sign in to DSH account -> automatically enters & authorizes
-    dsh.state.signedIn = true;
-    await mgr.refreshDshAccount({ fetchProfile: true });
-    assert.equal(mgr.getStatus().state, 'unlocked');
-    assert.equal(mgr.getStatus().unlocked, true);
-    assert.equal(mgr.getStatus().dshAccount.name, 'Alice');
-
-    // 3. Configure Magpie-style GitHub private repo + token + strong encryption passphrase
+    // 2. Configure Magpie-style GitHub private repo + token + strong encryption passphrase
     await mgr.configureGitHub({
       repoUrl: 'github://alice-gh/my-private-vault',
       token: 'github_pat_11SUPERSECRETTOKEN9999',
@@ -153,7 +120,7 @@ test('DSH-account vault lifecycle: gate, CRUD, strong encryption, GitHub auto-sy
     assert.equal(mgr.getGitHubSyncSummary().ready, true);
     assert.equal(mgr.getGitHubSyncSummary().repoUrl, 'github://alice-gh/my-private-vault');
 
-    // 4. Add SSH hosts & generic accounts -> auto-pushes strongly encrypted ciphertext to GitHub private repo
+    // 3. Add SSH hosts & generic accounts -> auto-pushes strongly encrypted ciphertext to GitHub private repo
     const { record: ssh1, sync: sync1 } = await mgr.upsertSshHost({
       name: 'Aliyun Prod',
       host: '203.0.113.10',
@@ -183,9 +150,8 @@ test('DSH-account vault lifecycle: gate, CRUD, strong encryption, GitHub auto-sy
     assert.equal(ssh1Edited.password, 'SshPassword#1');
 
     // Verify ZERO plaintext secrets on local disk AND in GitHub remote envelope
-    const accountKey = 'dsh:https://platform.deepseek.com:u_alice';
-    const rawVaultDisk = fs.readFileSync(resolveAccountVaultPath(dataDir, accountKey), 'utf8');
-    const rawSecretsDisk = fs.readFileSync(resolveAccountSecretsPath(dataDir, accountKey), 'utf8');
+    const rawVaultDisk = fs.readFileSync(resolveAccountVaultPath(dataDir, LOCAL_WORKSPACE_KEY), 'utf8');
+    const rawSecretsDisk = fs.readFileSync(resolveAccountSecretsPath(dataDir, LOCAL_WORKSPACE_KEY), 'utf8');
     const rawRemote = JSON.stringify(gh.remoteState.envelope);
     for (const secret of [
       '203.0.113.10',
@@ -200,17 +166,14 @@ test('DSH-account vault lifecycle: gate, CRUD, strong encryption, GitHub auto-sy
       assert.equal(rawRemote.includes(secret), false, `GitHub remote leaked: ${secret}`);
     }
 
-    // 5. Second device with same DSH account pulls & decrypts from GitHub private repo using same passphrase
-    const bridge2 = new DshAccountBridge(dsh.ctx, { storeOpts: { dataDir: dataDirDevice2 } });
+    // 4. Second device (login-free!) configures same GitHub private repo + passphrase -> pulls & decrypts
     const mgr2 = new VaultSessionManager({
-      ctx: dsh.ctx,
       dataDir: dataDirDevice2,
       kdfParams: FAST_KDF,
-      dshAccountBridge: bridge2,
       githubDeps: gh.githubDeps,
     });
     try {
-      await mgr2.refreshDshAccount({ fetchProfile: true });
+      await mgr2.ensureReady();
       await mgr2.configureGitHub({
         repoUrl: 'github://alice-gh/my-private-vault',
         token: 'github_pat_11SUPERSECRETTOKEN9999',
@@ -225,14 +188,13 @@ test('DSH-account vault lifecycle: gate, CRUD, strong encryption, GitHub auto-sy
       assert.equal(pulledData.accounts[0].password, 'RdPassword#1');
     } finally {
       mgr2.dispose();
-      bridge2.dispose();
     }
 
-    // 6. Rotate encryption passphrase -> re-encrypts & pushes to GitHub
+    // 5. Rotate encryption passphrase -> re-encrypts & pushes to GitHub
     const rot = await mgr.rotateVaultPassphrase('RotatedStrongPass#999');
     assert.equal(rot.sync.ok, true);
 
-    // 7. Legacy v1 vault import works seamlessly
+    // 6. Legacy v1 vault import works seamlessly
     const legacySalt = crypto.randomBytes(32);
     const legacyKey = await deriveKey('OldMaster#2025', legacySalt, FAST_KDF);
     const legacyIv = crypto.randomBytes(12);
@@ -264,38 +226,76 @@ test('DSH-account vault lifecycle: gate, CRUD, strong encryption, GitHub auto-sy
     assert.equal(imp.importedSsh, 1);
     assert.equal(mgr.getVaultDataSnapshot().sshHosts.length, 2);
 
-    // 8. Pause authorization & resume with 1 click via DSH account (no master password!)
+    // 7. Pause & resume without any login or password
     mgr.lock('manual');
     assert.equal(mgr.getStatus().state, 'locked');
-    await mgr.authorizeWithDshAccount();
+    await mgr.authorize();
     assert.equal(mgr.getStatus().state, 'unlocked');
     assert.equal(mgr.getVaultDataSnapshot().sshHosts.length, 2);
 
-    // 9. Switch to a different DSH account -> completely isolated (cannot see Alice's SSH hosts or GitHub config!)
-    dsh.state.userId = 'u_bob';
-    dsh.state.name = 'Bob';
-    dsh.state.token = 'tok_bob';
-    await mgr.refreshDshAccount({ fetchProfile: true });
-    assert.equal(mgr.getStatus().dshAccount.name, 'Bob');
-    assert.equal(mgr.getVaultDataSnapshot().sshHosts.length, 0);
-    assert.equal(mgr.getGitHubSyncSummary().configured, false);
-
-    // 10. Sign out of DSH -> immediately locks & clears memory
-    dsh.state.signedIn = false;
-    dsh.emit('deepseek-account/signed-out');
-    assert.equal(mgr.getStatus().state, 'dsh-signed-out');
-    assert.equal(mgr.getStatus().unlocked, false);
-
-    // 11. Idle auto-lock policy when autoLockMinutes > 0
-    dsh.state.signedIn = true;
-    await mgr.refreshDshAccount({ fetchProfile: true });
+    // 8. Optional idle auto-pause policy when autoLockMinutes > 0
     mgr.updatePolicy({ autoLockMinutes: 5 });
     fakeNow += 6 * 60 * 1000;
     assert.equal(mgr.getStatus().state, 'locked');
   } finally {
     mgr.dispose();
-    bridge.dispose();
     fs.rmSync(dataDir, { recursive: true, force: true });
     fs.rmSync(dataDirDevice2, { recursive: true, force: true });
+  }
+});
+
+test('Seamless one-time migration preserves existing DSH-account-scoped GitHub config and vault into local-default', async () => {
+  const dataDir = makeTempDir();
+  try {
+    const oldAccountKey = 'dsh:https://platform.deepseek.com:u_old_123';
+    const sealRoot = await resolveSealRootKey({}, { dataDir });
+
+    // Seed previous DSH-account-scoped files & identity cache
+    fs.writeFileSync(resolveIdentityCachePath(dataDir), JSON.stringify({
+      fp1: {
+        userId: 'u_old_123',
+        origin: 'https://platform.deepseek.com',
+        updatedAt: '2026-12-27T10:00:00Z',
+      },
+    }));
+    writeAccountSecretsSealed(oldAccountKey, {
+      githubToken: 'github_pat_11MIGRATEDTOKEN9999',
+      vaultPassphrase: 'MigratedPass#2026',
+      passphraseMode: 'user',
+    }, sealRoot, { dataDir });
+    writeAccountSyncConfig(oldAccountKey, {
+      repoUrl: 'github://dongyeTOP/dsh-auth-vault',
+      owner: 'dongyeTOP',
+      repo: 'dsh-auth-vault',
+      hasToken: true,
+      hasPassphrase: true,
+      passphraseMode: 'user',
+      repoPrivateVerified: true,
+    }, { dataDir });
+
+    const salt = crypto.randomBytes(32);
+    const key = await deriveKey('MigratedPass#2026', salt, FAST_KDF);
+    const env = encryptVaultPayload({
+      schemaVersion: 2,
+      revision: 3,
+      sshHosts: [{ id: 'm1', name: 'Migrated Server', host: '198.51.100.88', port: 22, user: 'root', password: 'MigratedSshPw' }],
+      accounts: [],
+      deletedIds: { ssh: {}, account: {} },
+    }, key, { saltBuf: salt, kdf: FAST_KDF });
+    writeAccountVaultEnvelope(oldAccountKey, env, { dataDir });
+
+    const mgr = new VaultSessionManager({ dataDir, kdfParams: FAST_KDF });
+    try {
+      await mgr.ensureReady();
+      assert.equal(mgr.getGitHubSyncSummary().repoUrl, 'github://dongyeTOP/dsh-auth-vault');
+      assert.equal(mgr.getGitHubSyncSummary().ready, true);
+      const data = mgr.getVaultDataSnapshot();
+      assert.equal(data.sshHosts.length, 1);
+      assert.equal(data.sshHosts[0].password, 'MigratedSshPw');
+    } finally {
+      mgr.dispose();
+    }
+  } finally {
+    fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });

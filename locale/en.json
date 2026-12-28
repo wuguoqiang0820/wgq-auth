@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Auth & Credential Vault",
-    "description": "Sign in with your DSH account to manage and authorize SSH hosts & generic accounts, strongly encrypted (scrypt + AES-256-GCM) inside a private GitHub repository with Magpie-style token setup."
+    "description": "Login-free credential & environment sync hub: simply configure a private GitHub repository and token to strongly encrypt (scrypt + AES-256-GCM) and restore SSH hosts, accounts, and DSH plugins."
   }
 }
