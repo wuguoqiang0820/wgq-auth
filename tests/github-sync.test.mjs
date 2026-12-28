@@ -5,11 +5,15 @@ import test from 'node:test';
 import { decryptVaultPayload, deriveKey, encryptVaultPayload } from '../lib/crypto.js';
 import {
   createPrivateRepo,
+  githubApiRequest,
   inspectGitHubTarget,
+  isTransientNetworkError,
   mergeVaultData,
   parseGitHubRepoInput,
   pullEncryptedVault,
   pushEncryptedVault,
+  resetProxyFallbackCache,
+  validateProxyUrl,
 } from '../lib/github-sync.js';
 
 const FAST_KDF = { name: 'scrypt', N: 1024, r: 8, p: 1, keyLen: 32 };
@@ -302,4 +306,76 @@ test('mergeVaultData merges items by updatedAt and honors deletion tombstones', 
   assert.equal(merged.sshHosts.find((x) => x.id === 'h3'), undefined);
   assert.equal(merged.sshHosts.find((x) => x.id === 'h4').isDefault, true);
   assert.equal(merged.sshHosts.find((x) => x.id === 'h1').isDefault, false);
+});
+
+test('validateProxyUrl supports direct/none and isTransientNetworkError detects TLS disconnects', () => {
+  assert.equal(validateProxyUrl(''), '');
+  assert.equal(validateProxyUrl('direct'), 'direct');
+  assert.equal(validateProxyUrl('NONE'), 'direct');
+  assert.equal(validateProxyUrl('http://127.0.0.1:7890'), 'http://127.0.0.1:7890');
+  assert.equal(validateProxyUrl('socks5://127.0.0.1:1080'), 'socks5://127.0.0.1:1080');
+  assert.throws(() => validateProxyUrl('ftp://bad'), (e) => e.code === 'AUTH_GITHUB_INVALID_CONFIG');
+
+  assert.equal(
+    isTransientNetworkError(new Error('Client network socket disconnected before secure TLS connection was established')),
+    true,
+  );
+  assert.equal(isTransientNetworkError(Object.assign(new Error('reset'), { code: 'ECONNRESET' })), true);
+  assert.equal(isTransientNetworkError(new Error('Bad credentials')), false);
+});
+
+test('githubApiRequest retries transient socket disconnects and succeeds on retry', async () => {
+  resetProxyFallbackCache();
+  let attempts = 0;
+  const flakyServer = http.createServer((req, res) => {
+    attempts += 1;
+    if (attempts === 1) {
+      req.socket.destroy();
+      return;
+    }
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, attempts }));
+  });
+
+  await new Promise((resolve) => flakyServer.listen(0, '127.0.0.1', resolve));
+  const { port } = flakyServer.address();
+  try {
+    const res = await githubApiRequest({
+      apiBaseUrl: `http://127.0.0.1:${port}`,
+      pathname: '/user',
+      token: 'github_pat_retry_test_123',
+      retryDelayMs: 10,
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.json?.ok, true);
+    assert.equal(attempts, 2);
+  } finally {
+    await new Promise((resolve) => flakyServer.close(resolve));
+  }
+});
+
+test('githubApiRequest honors explicit direct proxy and bypasses broken env proxy', async () => {
+  resetProxyFallbackCache();
+  const prevHttpsProxy = process.env.HTTPS_PROXY;
+  const prevLowerHttpsProxy = process.env.https_proxy;
+  const mock = await startMockGitHubServer();
+  try {
+    process.env.HTTPS_PROXY = 'http://127.0.0.1:1';
+    process.env.https_proxy = 'http://127.0.0.1:1';
+    const res = await githubApiRequest({
+      apiBaseUrl: mock.apiBaseUrl,
+      pathname: '/user',
+      token: 'github_pat_mock_token_123456',
+      proxy: 'direct',
+      retryDelayMs: 10,
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.json?.login, 'octocat');
+  } finally {
+    if (prevHttpsProxy === undefined) delete process.env.HTTPS_PROXY;
+    else process.env.HTTPS_PROXY = prevHttpsProxy;
+    if (prevLowerHttpsProxy === undefined) delete process.env.https_proxy;
+    else process.env.https_proxy = prevLowerHttpsProxy;
+    await mock.close();
+  }
 });

@@ -361,6 +361,8 @@ window.__ModuleLoader__.load({
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .au-card-head {
@@ -576,6 +578,8 @@ window.__ModuleLoader__.load({
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .au-item {
@@ -588,13 +592,259 @@ window.__ModuleLoader__.load({
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .au-item-main {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  min-width: 240px;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 240px;
+  max-width: 100%;
+}
+
+.au-profile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+
+.au-profile-compact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+
+.au-plugin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.au-plugin-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: var(--wb-radius-md);
+  border: 1px solid var(--wb-border-1);
+  background: var(--wb-surface-2);
+  min-width: 0;
+}
+
+.au-plugin-tile-warn {
+  border-color: var(--wb-err);
+  background: var(--wb-err-soft);
+}
+
+.au-plugin-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.au-plugin-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--wb-text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.au-plugin-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--wb-text-2);
+}
+
+.au-plugin-pkg {
+  font-family: var(--wb-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.au-plugin-src {
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: var(--wb-text-3);
+}
+
+.au-env-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.au-env-metric {
+  padding: 10px 12px;
+  border-radius: var(--wb-radius-md);
+  border: 1px solid var(--wb-border-1);
+  background: var(--wb-surface-2);
+  min-width: 0;
+}
+
+.au-env-metric-label {
+  font-size: 11.5px;
+  color: var(--wb-text-3);
+  margin-bottom: 3px;
+}
+
+.au-env-metric-val {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--wb-text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.au-env-metric-sub {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--wb-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.au-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--wb-text-2);
+  margin-top: 2px;
+}
+
+.au-option-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--wb-radius-md);
+  border: 1px solid var(--wb-border-1);
+  background: var(--wb-surface-1);
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color 0.14s, background 0.14s;
+}
+
+.au-option-card:hover {
+  background: var(--wb-hover);
+}
+
+.au-option-card-on {
+  border-color: var(--wb-brand);
+}
+
+.au-option-card input[type="checkbox"] {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.au-option-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.au-option-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.au-option-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--wb-text-1);
+}
+
+.au-ref-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+}
+
+.au-ref-tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--wb-radius-sm);
+  border: 1px solid var(--wb-border-1);
+  background: var(--wb-surface-1);
+  min-width: 0;
+}
+
+.au-subpanel {
+  border: 1px solid var(--wb-border-1);
+  background: var(--wb-surface-2);
+  border-radius: var(--wb-radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.au-subpanel-warn {
+  border-color: var(--wb-warn);
+}
+
+.au-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.au-check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+
+.au-diff-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--wb-radius-sm);
+  border: 1px solid var(--wb-border-1);
+  background: var(--wb-surface-2);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.au-diff-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
   flex: 1;
 }
 
@@ -783,11 +1033,18 @@ window.__ModuleLoader__.load({
 
 .au-check-row {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 7px;
   font-size: 12.5px;
   color: var(--wb-text-2);
   cursor: pointer;
+  min-width: 0;
+}
+
+.au-check-row input[type="checkbox"],
+.au-diff-row input[type="checkbox"] {
+  margin-top: 3px;
+  flex-shrink: 0;
 }
 
 .au-policy-grid {
@@ -887,7 +1144,8 @@ window.__ModuleLoader__.load({
 }
 
 @media (max-width: 820px) {
-  .au-stats {
+  .au-stats,
+  .au-env-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .au-policy-grid {
@@ -899,7 +1157,8 @@ window.__ModuleLoader__.load({
   .au-root {
     padding: 14px 12px 32px;
   }
-  .au-form-grid {
+  .au-form-grid,
+  .au-check-grid {
     grid-template-columns: 1fr;
   }
   .au-search {
@@ -2179,8 +2438,8 @@ window.__ModuleLoader__.load({
                 h(
                   'div',
                   { className: 'au-field' },
-                  h('label', { className: 'au-label' }, 'HTTP / SOCKS5 代理（可选，留空自动继承环境变量）'),
-                  h('input', { className: 'au-input', placeholder: 'http://127.0.0.1:7890 或 socks5://127.0.0.1:1080', value: ghForm.proxy, onChange: (e) => setGhForm((f) => ({ ...f, proxy: e.target.value })) }),
+                  h('label', { className: 'au-label' }, 'HTTP / SOCKS5 代理（留空自动继承环境变量，TLS 异常自动降级直连；填 direct 强制直连）'),
+                  h('input', { className: 'au-input', placeholder: '留空自动 / direct / http://127.0.0.1:7890 / socks5://127.0.0.1:1080', value: ghForm.proxy, onChange: (e) => setGhForm((f) => ({ ...f, proxy: e.target.value })) }),
                 ),
                 h(
                   'div',
@@ -2391,14 +2650,78 @@ window.__ModuleLoader__.load({
       const renderEnvTab = () => {
         const ghReady = Boolean(githubSync?.ready);
         const profiles = envLocal?.profiles || [];
+        const sortedProfiles = [...profiles].sort((a, b) => {
+          const aHas = (a.pluginsCount || 0) > 0 ? 1 : 0;
+          const bHas = (b.pluginsCount || 0) > 0 ? 1 : 0;
+          if (aHas !== bHas) return bHas - aHas;
+          if (a.name === 'web' && b.name !== 'web') return -1;
+          if (b.name === 'web' && a.name !== 'web') return 1;
+          if ((a.pluginsCount || 0) !== (b.pluginsCount || 0)) return (b.pluginsCount || 0) - (a.pluginsCount || 0);
+          return String(a.name || '').localeCompare(String(b.name || ''));
+        });
+        const activeProfiles = sortedProfiles.filter((p) => (p.pluginsCount || 0) > 0);
+        const builtinOnlyProfiles = sortedProfiles.filter((p) => (p.pluginsCount || 0) === 0);
+        const unportableEntries = sortedProfiles.flatMap((prof) =>
+          (prof.plugins || []).filter((pl) => !pl.portable).map((pl) => ({ prof, pl })),
+        );
         const localRefs = envLocal?.credentialRefs || [];
+
+        const totalPlugins = profiles.reduce((s, p) => s + (p.pluginsCount || 0), 0);
+        const totalPortable = profiles.reduce((s, p) => s + (p.portableCount || 0), 0);
+        const totalLocalOnly = profiles.reduce((s, p) => s + (p.localOnlyCount || 0), 0);
+        const totalPatches = profiles.filter((p) => p.hasCordisPatch).length;
+
+        const PROFILE_LABELS = {
+          web: '网页版工作台',
+          tui: '终端界面',
+          headless: '无头后台模式',
+          acp: 'ACP 协议模式',
+          cli: '命令行模式',
+          default: '默认运行环境',
+        };
+        const formatProfileLabel = (name) => {
+          const zh = PROFILE_LABELS[name];
+          return zh ? `${zh} (${name})` : `运行环境 (${name})`;
+        };
+        const formatBytesZh = (bytes) => {
+          const n = Number(bytes || 0);
+          if (!n) return '0 B';
+          if (n < 1024) return `${n} B`;
+          return `${(n / 1024).toFixed(1)} KB`;
+        };
+        const formatConfigStatusZh = (st) => {
+          if (st === 'new') return '新增';
+          if (st === 'changed') return '有变更';
+          if (st === 'same') return '与本机一致';
+          if (st === 'absent') return '未包含';
+          return st || '-';
+        };
 
         const renderStatusPill = (st) => {
           if (st === 'install' || st === 'new') return h('span', { className: 'au-pill au-pill-brand' }, st === 'install' ? '待安装' : '新增');
           if (st === 'update' || st === 'changed') return h('span', { className: 'au-pill au-pill-warn' }, st === 'update' ? '待更新' : '有变更');
           if (st === 'installed' || st === 'same') return h('span', { className: 'au-pill au-pill-ok' }, st === 'installed' ? '已安装' : '与本机一致');
-          if (st === 'unportable') return h('span', { className: 'au-pill au-pill-err' }, '仅本机无远端');
+          if (st === 'unportable') return h('span', { className: 'au-pill au-pill-err' }, '仅本地无远端');
           return h('span', { className: 'au-pill' }, st || '-');
+        };
+
+        const renderPluginBadge = (pl) => {
+          if (!pl.portable) return h('span', { className: 'au-pill au-pill-err' }, '缺远端');
+          if (pl.kind === 'git') return h('span', { className: 'au-pill au-pill-purple' }, 'Git 同步');
+          if (pl.kind === 'npm') return h('span', { className: 'au-pill au-pill-ok' }, 'npm 安装');
+          return h('span', { className: 'au-pill au-pill-brand' }, '远端安装');
+        };
+
+        const formatPluginSourceDetail = (pl) => {
+          if (!pl.portable) return '需补充仓库地址';
+          if (pl.kind === 'git') {
+            const parts = [];
+            if (pl.commit) parts.push(`提交 ${pl.commit.slice(0, 7)}`);
+            if (pl.subdir) parts.push(`子目录 ${pl.subdir}`);
+            return parts.join(' · ') || 'Git 仓库';
+          }
+          if (pl.kind === 'npm') return `版本 v${String(pl.version || pl.spec || '').replace(/^v/i, '')}`;
+          return pl.spec || '远端源';
         };
 
         return h(
@@ -2412,9 +2735,9 @@ window.__ModuleLoader__.load({
               'div',
               { className: 'au-card-head' },
               h('h3', { className: 'au-card-title' }, '新电脑一键恢复引导（3 步迁移整套 DSH 环境）'),
-              h('span', { className: 'au-pill au-pill-purple' }, '分片强加密 · dsh-plugins.enc.json + dsh-config.enc.json'),
+              h('span', { className: 'au-pill au-pill-purple' }, '分片强加密 · 插件清单 + 配置文件分离存储'),
             ),
-            h('div', { className: 'au-sub' }, '1) 新机安装好 DSH → 2) 运行下方一行命令安装凭据中心 → 3) 无需登录，直接配置同一个 GitHub 私有仓库、Token 与加密口令，点击下方「拉取私库并预览恢复差异」即可一键装回全部插件、配置与 API Key。'),
+            h('div', { className: 'au-sub' }, '1) 新机安装好 DSH → 2) 运行下方一行命令安装凭据中心 → 3) 无需登录，直接配置同一个 GitHub 私有仓库、Token 与加密口令，点击下方「拉取私库并预览恢复差异」即可一键装回全部插件、配置与 API 密钥。'),
             h(
               'div',
               { className: 'au-input-row' },
@@ -2430,7 +2753,7 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'au-card-head' },
-              h('h3', { className: 'au-card-title' }, '本机 DSH 插件、配置与 API Key 快照（推送至私库）'),
+              h('h3', { className: 'au-card-title' }, '本机 DSH 环境快照（加密推送至私有仓库）'),
               h(
                 'div',
                 { className: 'au-actions' },
@@ -2441,95 +2764,236 @@ window.__ModuleLoader__.load({
               ),
             ),
             envLoading && !envLocal
-              ? h('div', { className: 'au-empty' }, '正在扫描本机 ~/.dsh 插件清单与配置文件...')
+              ? h('div', { className: 'au-empty' }, '正在扫描本机 DSH 运行环境、已装插件与配置文件...')
               : h(
                   'div',
                   { className: 'au-list' },
+                  // 4-column high-level Chinese overview strip
                   h(
                     'div',
-                    { className: 'au-pills-row' },
+                    { className: 'au-env-metrics' },
+                    h(
+                      'div',
+                      { className: 'au-env-metric' },
+                      h('div', { className: 'au-env-metric-label' }, '已扫描插件'),
+                      h('div', { className: 'au-env-metric-val' }, `${totalPlugins} 个`),
+                      h('div', { className: 'au-env-metric-sub' }, totalLocalOnly > 0 ? `可恢复 ${totalPortable} · 缺远端 ${totalLocalOnly}` : `全部 ${totalPortable} 个可跨机恢复`),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-env-metric' },
+                      h('div', { className: 'au-env-metric-label' }, '运行环境'),
+                      h('div', { className: 'au-env-metric-val' }, `${profiles.length} 个`),
+                      h('div', { className: 'au-env-metric-sub' }, `含自定义插件 ${activeProfiles.length} · 仅内置 ${builtinOnlyProfiles.length}`),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-env-metric' },
+                      h('div', { className: 'au-env-metric-label' }, '配置文件'),
+                      h('div', { className: 'au-env-metric-val' }, `${(envLocal?.hasSettingsYaml ? 1 : 0) + totalPatches} 份`),
+                      h('div', { className: 'au-env-metric-sub' }, envLocal?.hasSettingsYaml ? `全局设置 (${formatBytesZh(envLocal.settingsYamlBytes)}) + ${totalPatches} 份环境补丁` : `${totalPatches} 份环境补丁`),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-env-metric' },
+                      h('div', { className: 'au-env-metric-label' }, 'API 密钥引用'),
+                      h('div', { className: 'au-env-metric-val' }, `${localRefs.length} 项`),
+                      h('div', { className: 'au-env-metric-sub' }, '仅同步密钥引用，不含本机登录态'),
+                    ),
+                  ),
+
+                  // Step 1: Select what to sync (clear Chinese cards)
+                  h('div', { className: 'au-section-head' }, h('span', null, '一、选择要加密同步的内容')),
+                  h(
+                    'div',
+                    { className: 'au-check-list' },
                     h(
                       'label',
-                      { className: 'au-check-row' },
+                      { className: `au-option-card ${envPushOpts.includePlugins ? 'au-option-card-on' : ''}` },
                       h('input', {
                         type: 'checkbox',
                         checked: envPushOpts.includePlugins,
                         onChange: (e) => setEnvPushOpts((o) => ({ ...o, includePlugins: e.target.checked })),
                       }),
-                      `同步插件声明清单（${profiles.reduce((s, p) => s + p.pluginsCount, 0)} 个插件，自动解析 Git 远端与 Commit）`,
+                      h(
+                        'div',
+                        { className: 'au-option-body' },
+                        h(
+                          'div',
+                          { className: 'au-option-top' },
+                          h('span', { className: 'au-option-title' }, '已安装插件清单'),
+                          h('span', { className: 'au-pill au-pill-brand' }, `共 ${totalPlugins} 个（可恢复 ${totalPortable} 个）`),
+                        ),
+                        h('div', { className: 'au-sub' }, '自动解析各插件的 Git 仓库地址、提交记录或 npm 版本号，新电脑一键重新拉取安装（不上传依赖包体积）。'),
+                      ),
                     ),
                     h(
                       'label',
-                      { className: 'au-check-row' },
+                      { className: `au-option-card ${envPushOpts.includeConfigs ? 'au-option-card-on' : ''}` },
                       h('input', {
                         type: 'checkbox',
                         checked: envPushOpts.includeConfigs,
                         onChange: (e) => setEnvPushOpts((o) => ({ ...o, includeConfigs: e.target.checked })),
                       }),
-                      '同步 Profile cordis.patch.yml 与 settings.yaml（自动剔除本机 Orca 路径）',
+                      h(
+                        'div',
+                        { className: 'au-option-body' },
+                        h(
+                          'div',
+                          { className: 'au-option-top' },
+                          h('span', { className: 'au-option-title' }, '全局设置与各环境配置'),
+                          h('span', { className: 'au-pill' }, `${envLocal?.hasSettingsYaml ? '全局设置 + ' : ''}${totalPatches} 份环境配置`),
+                        ),
+                        h('div', { className: 'au-sub' }, '同步全局设置（settings.yaml）与各环境补丁（cordis.patch.yml），自动剔除仅限本机的 Orca 绝对路径。'),
+                      ),
                     ),
                     h(
                       'label',
-                      { className: 'au-check-row' },
+                      { className: `au-option-card ${envPushOpts.includeCredentialRefs ? 'au-option-card-on' : ''}` },
                       h('input', {
                         type: 'checkbox',
                         checked: envPushOpts.includeCredentialRefs,
                         onChange: (e) => setEnvPushOpts((o) => ({ ...o, includeCredentialRefs: e.target.checked })),
                       }),
-                      `同步 .credentials.yaml 中的 API Key refs（${localRefs.length} 项；严格排除本机 DSH 登录态与设备 ID）`,
+                      h(
+                        'div',
+                        { className: 'au-option-body' },
+                        h(
+                          'div',
+                          { className: 'au-option-top' },
+                          h('span', { className: 'au-option-title' }, 'API 密钥引用'),
+                          h('span', { className: 'au-pill au-pill-ok' }, `${localRefs.length} 项 · 严禁同步本机登录态`),
+                        ),
+                        h('div', { className: 'au-sub' }, '仅加密同步 .credentials.yaml 中的 API 密钥引用（refs），严格排除本机 DSH 登录凭证、Cookie 与设备 ID。'),
+                      ),
                     ),
                   ),
-                  profiles.length === 0
-                    ? h('div', { className: 'au-empty' }, '未在本机 ~/.dsh/profiles 下扫描到 Profile')
+
+                  // Step 2: Per-environment plugin inventory
+                  h(
+                    'div',
+                    { className: 'au-section-head' },
+                    h('span', null, '二、按运行环境查看已装插件与配置'),
+                    envLocal?.sourceHost ? h('span', { className: 'au-pill' }, `当前主机：${envLocal.sourceHost}`) : null,
+                  ),
+                  sortedProfiles.length === 0
+                    ? h('div', { className: 'au-empty' }, '未在本机 ~/.dsh/profiles 下扫描到运行环境')
                     : h(
                         'div',
                         { className: 'au-list' },
-                        profiles.map((prof) => h(
-                          'div',
-                          { key: prof.name, className: 'au-item' },
-                          h(
+                        activeProfiles.map((prof) => {
+                          const orderedPlugins = [...(prof.plugins || [])].sort((a, b) => {
+                            const ap = a.portable ? 0 : 1;
+                            const bp = b.portable ? 0 : 1;
+                            if (ap !== bp) return ap - bp;
+                            return String(a.displayName || a.name || '').localeCompare(String(b.displayName || b.name || ''), 'zh-Hans-CN');
+                          });
+                          return h(
                             'div',
-                            { className: 'au-item-main' },
+                            { key: prof.name, className: 'au-item' },
                             h(
                               'div',
-                              { className: 'au-item-title-row' },
-                              h('span', { className: 'au-item-name' }, `Profile: ${prof.name}`),
-                              h('span', { className: 'au-pill au-pill-brand' }, `Bundles: ${prof.bundlesCount}`),
-                              h('span', { className: 'au-pill au-pill-ok' }, `可跨机恢复插件: ${prof.portableCount}`),
-                              prof.localOnlyCount > 0 ? h('span', { className: 'au-pill au-pill-err' }, `无远端插件: ${prof.localOnlyCount}`) : null,
-                              prof.hasCordisPatch ? h('span', { className: 'au-pill' }, `cordis.patch.yml (${prof.cordisPatchBytes}B)`) : null,
-                            ),
-                            prof.plugins.length > 0
-                              ? h(
+                              { className: 'au-item-main' },
+                              h(
+                                'div',
+                                { className: 'au-profile-head' },
+                                h('span', { className: 'au-item-name' }, formatProfileLabel(prof.name)),
+                                h(
                                   'div',
                                   { className: 'au-pills-row' },
-                                  prof.plugins.map((pl) => h(
-                                    'span',
-                                    {
-                                      key: pl.name,
-                                      className: `au-pill ${pl.portable ? (pl.kind === 'git' ? 'au-pill-purple' : 'au-pill-ok') : 'au-pill-err'}`,
-                                      title: pl.gitUrl || pl.spec || pl.warning || '',
-                                    },
-                                    `${pl.name} · ${pl.kind === 'git' ? `git${pl.commit ? `@${pl.commit.slice(0, 7)}` : ''}${pl.subdir ? `/${pl.subdir}` : ''}` : (pl.kind === 'npm' ? `npm@${pl.version}` : '无远端')}`,
-                                  )),
-                                )
-                              : h('div', { className: 'au-sub' }, '仅含官方内置 Bundle，无额外安装插件'),
-                          ),
-                        )),
+                                  h('span', { className: 'au-pill au-pill-brand' }, `启用组件 ${prof.bundlesCount}`),
+                                  h('span', { className: 'au-pill au-pill-ok' }, `可跨机恢复 ${prof.portableCount}`),
+                                  prof.localOnlyCount > 0 ? h('span', { className: 'au-pill au-pill-err' }, `缺远端 ${prof.localOnlyCount}`) : null,
+                                  prof.hasCordisPatch ? h('span', { className: 'au-pill' }, `环境配置 ${formatBytesZh(prof.cordisPatchBytes)}`) : null,
+                                ),
+                              ),
+                              h(
+                                'div',
+                                { className: 'au-plugin-grid' },
+                                orderedPlugins.map((pl) => h(
+                                  'div',
+                                  {
+                                    key: pl.name,
+                                    className: `au-plugin-tile ${pl.portable ? '' : 'au-plugin-tile-warn'}`,
+                                    title: [pl.displayName, pl.name, pl.description, pl.gitUrl || pl.spec || pl.warning].filter(Boolean).join('\n'),
+                                  },
+                                  h(
+                                    'div',
+                                    { className: 'au-plugin-top' },
+                                    h('span', { className: 'au-plugin-name' }, pl.displayName || pl.name),
+                                    h(
+                                      'div',
+                                      { className: 'au-pills-row' },
+                                      !pl.enabledInBundles ? h('span', { className: 'au-pill' }, '未启用') : null,
+                                      renderPluginBadge(pl),
+                                    ),
+                                  ),
+                                  h(
+                                    'div',
+                                    { className: 'au-plugin-meta' },
+                                    h('span', { className: 'au-plugin-pkg' }, pl.name),
+                                    h('span', { className: 'au-plugin-src' }, formatPluginSourceDetail(pl)),
+                                  ),
+                                )),
+                              ),
+                            ),
+                          );
+                        }),
+                        builtinOnlyProfiles.length > 0
+                          ? h(
+                              React.Fragment,
+                              null,
+                              h('div', { className: 'au-section-head' }, h('span', null, '仅含官方内置组件的环境（仅同步配置文件，无需安装第三方插件）')),
+                              h(
+                                'div',
+                                { className: 'au-profile-compact-grid' },
+                                builtinOnlyProfiles.map((prof) => h(
+                                  'div',
+                                  { key: prof.name, className: 'au-item' },
+                                  h(
+                                    'div',
+                                    { className: 'au-item-main' },
+                                    h(
+                                      'div',
+                                      { className: 'au-profile-head' },
+                                      h('span', { className: 'au-item-name' }, formatProfileLabel(prof.name)),
+                                      h(
+                                        'div',
+                                        { className: 'au-pills-row' },
+                                        h('span', { className: 'au-pill au-pill-brand' }, `内置组件 ${prof.bundlesCount}`),
+                                        prof.hasCordisPatch ? h('span', { className: 'au-pill' }, `配置 ${formatBytesZh(prof.cordisPatchBytes)}`) : null,
+                                      ),
+                                    ),
+                                    h('div', { className: 'au-sub' }, '仅含官方内置组件，无额外安装插件'),
+                                  ),
+                                )),
+                              ),
+                            )
+                          : null,
                       ),
-                  profiles.some((prof) => (prof.plugins || []).some((pl) => !pl.portable))
+                  unportableEntries.length > 0
                     ? h(
                         'div',
-                        { className: 'au-card' },
-                        h('div', { className: 'au-item-name' }, '为无 Git 远端的本地插件补充便携仓库地址（可选）'),
-                        h('div', { className: 'au-sub' }, '以下插件当前以本地路径安装且未检测到 .git 远端；填入其 Git 仓库 URL 后即可随快照一起在新电脑自动拉取安装。'),
+                        { className: 'au-subpanel au-subpanel-warn' },
+                        h(
+                          'div',
+                          { className: 'au-profile-head' },
+                          h('span', { className: 'au-item-name' }, '补充缺失的 Git 仓库地址（可选）'),
+                          h('span', { className: 'au-pill au-pill-warn' }, `${unportableEntries.length} 个仅本地插件`),
+                        ),
+                        h('div', { className: 'au-sub' }, '以下插件当前以本地目录软链安装且未关联 Git 远端；填入其 Git 仓库地址后即可随快照在新电脑自动安装，留空则恢复时自动跳过。'),
                         h(
                           'div',
                           { className: 'au-list' },
-                          profiles.flatMap((prof) => (prof.plugins || []).filter((pl) => !pl.portable).map((pl) => h(
+                          unportableEntries.map(({ prof, pl }) => h(
                             'div',
                             { key: `${prof.name}:${pl.name}`, className: 'au-field' },
-                            h('label', { className: 'au-label' }, `${pl.name} (${prof.name})`),
+                            h(
+                              'label',
+                              { className: 'au-label' },
+                              h('span', null, `${pl.displayName ? `${pl.displayName} · ` : ''}${pl.name}`),
+                              h('span', { className: 'au-pill' }, formatProfileLabel(prof.name)),
+                            ),
                             h('input', {
                               className: 'au-input',
                               placeholder: 'https://github.com/owner/repo.git',
@@ -2539,15 +3003,30 @@ window.__ModuleLoader__.load({
                                 sourceOverrides: { ...(o.sourceOverrides || {}), [pl.name]: e.target.value },
                               })),
                             }),
-                          ))),
+                          )),
                         ),
                       )
                     : null,
                   localRefs.length > 0
                     ? h(
                         'div',
-                        { className: 'au-hint' },
-                        `扫描到可同步 API Key refs（仅展示脱敏名）：${localRefs.map((r) => `${r.key} (${r.masked})`).join(' · ')}`,
+                        { className: 'au-subpanel' },
+                        h(
+                          'div',
+                          { className: 'au-profile-head' },
+                          h('span', { className: 'au-item-name' }, '三、待同步的 API 密钥引用（已脱敏展示）'),
+                          h('span', { className: 'au-pill au-pill-ok' }, `共 ${localRefs.length} 项`),
+                        ),
+                        h(
+                          'div',
+                          { className: 'au-ref-grid' },
+                          localRefs.map((r) => h(
+                            'div',
+                            { key: r.key, className: 'au-ref-tile' },
+                            h('span', { className: 'au-plugin-pkg', title: r.key }, r.key),
+                            h('span', { className: 'au-pill' }, r.masked),
+                          )),
+                        ),
                       )
                     : null,
                   h(
@@ -2577,7 +3056,7 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'au-card-head' },
-              h('h3', { className: 'au-card-title' }, '从 GitHub 私有仓库拉取并一键恢复（Dry-Run 预览 + 自动备份）'),
+              h('h3', { className: 'au-card-title' }, '从 GitHub 私有仓库拉取并一键恢复（先预览差异 + 自动备份）'),
               h(
                 'button',
                 { type: 'button', className: 'au-btn au-btn-primary', disabled: busy || !ghReady, onClick: handlePreviewRestore },
@@ -2585,7 +3064,7 @@ window.__ModuleLoader__.load({
               ),
             ),
             !restorePlan
-              ? h('div', { className: 'au-empty' }, '点击右上角「拉取私库并预览恢复差异」即可对比云端与本机插件、配置和 API Key 的差异；确认勾选后再执行一键恢复。')
+              ? h('div', { className: 'au-empty' }, '点击右上角「拉取私库并预览恢复差异」即可对比云端与本机插件、配置和 API 密钥的差异；确认勾选后再执行一键恢复。')
               : h(
                   'div',
                   { className: 'au-list' },
@@ -2601,15 +3080,22 @@ window.__ModuleLoader__.load({
                   ),
                   h(
                     'div',
-                    { className: 'au-pills-row' },
-                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restorePlugins, onChange: (e) => setRestoreOpts((o) => ({ ...o, restorePlugins: e.target.checked })) }), '恢复已勾选插件'),
-                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restoreConfigs, onChange: (e) => setRestoreOpts((o) => ({ ...o, restoreConfigs: e.target.checked })) }), '恢复 Profile cordis.patch.yml'),
-                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restoreSettingsYaml, onChange: (e) => setRestoreOpts((o) => ({ ...o, restoreSettingsYaml: e.target.checked })) }), `恢复 settings.yaml (${restorePlan.settingsYaml?.status || '-'})`),
-                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restoreCredentialRefs, onChange: (e) => setRestoreOpts((o) => ({ ...o, restoreCredentialRefs: e.target.checked })) }), '恢复已勾选 API Key refs'),
-                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.pinCommits, onChange: (e) => setRestoreOpts((o) => ({ ...o, pinCommits: e.target.checked })) }), '锁定源机 Git Commit（防漂移，推荐）'),
+                    { className: 'au-check-grid' },
+                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restorePlugins, onChange: (e) => setRestoreOpts((o) => ({ ...o, restorePlugins: e.target.checked })) }), h('span', null, '恢复已勾选插件')),
+                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restoreConfigs, onChange: (e) => setRestoreOpts((o) => ({ ...o, restoreConfigs: e.target.checked })) }), h('span', null, '恢复各运行环境补丁配置')),
+                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restoreSettingsYaml, onChange: (e) => setRestoreOpts((o) => ({ ...o, restoreSettingsYaml: e.target.checked })) }), h('span', null, `恢复全局设置（${formatConfigStatusZh(restorePlan.settingsYaml?.status)}）`)),
+                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restoreCredentialRefs, onChange: (e) => setRestoreOpts((o) => ({ ...o, restoreCredentialRefs: e.target.checked })) }), h('span', null, '恢复已勾选 API 密钥引用')),
+                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.pinCommits, onChange: (e) => setRestoreOpts((o) => ({ ...o, pinCommits: e.target.checked })) }), h('span', null, '锁定源机 Git 提交版本（防漂移，推荐）')),
                   ),
                   // Per-profile plugins diff list
-                  (restorePlan.profiles || []).map((prof) => h(
+                  [...(restorePlan.profiles || [])].sort((a, b) => {
+                    const aHas = (a.plugins || []).length > 0 ? 1 : 0;
+                    const bHas = (b.plugins || []).length > 0 ? 1 : 0;
+                    if (aHas !== bHas) return bHas - aHas;
+                    if (a.name === 'web' && b.name !== 'web') return -1;
+                    if (b.name === 'web' && a.name !== 'web') return 1;
+                    return String(a.name || '').localeCompare(String(b.name || ''));
+                  }).map((prof) => h(
                     'div',
                     { key: prof.name, className: 'au-item' },
                     h(
@@ -2617,10 +3103,10 @@ window.__ModuleLoader__.load({
                       { className: 'au-item-main' },
                       h(
                         'div',
-                        { className: 'au-item-title-row' },
-                        h('span', { className: 'au-item-name' }, `Profile: ${prof.name}`),
+                        { className: 'au-profile-head' },
+                        h('span', { className: 'au-item-name' }, formatProfileLabel(prof.name)),
                         prof.cordisPatch?.status !== 'absent'
-                          ? h('span', { className: 'au-pill' }, `cordis.patch.yml: ${prof.cordisPatch.status}`)
+                          ? h('span', { className: 'au-pill' }, `环境配置：${formatConfigStatusZh(prof.cordisPatch.status)}`)
                           : null,
                       ),
                       (prof.plugins || []).length === 0
@@ -2633,17 +3119,26 @@ window.__ModuleLoader__.load({
                               const checked = restoreOpts.selectedPlugins.includes(composite);
                               return h(
                                 'label',
-                                { key: composite, className: 'au-check-row' },
+                                { key: composite, className: 'au-diff-row' },
                                 h('input', {
                                   type: 'checkbox',
                                   disabled: !pl.portable || !restoreOpts.restorePlugins,
                                   checked,
                                   onChange: () => toggleRestorePlugin(composite),
                                 }),
-                                h('strong', null, pl.name),
-                                renderStatusPill(pl.status),
-                                pl.isSelf ? h('span', { className: 'au-pill' }, '当前运行插件，默认跳过') : null,
-                                h('span', { className: 'au-mono' }, pl.gitUrl ? `${pl.gitUrl}${pl.subdir ? ` (${pl.subdir})` : ''}${pl.commit ? ` @ ${pl.commit.slice(0, 7)}` : ''}` : (pl.spec || pl.warning || '')),
+                                h(
+                                  'div',
+                                  { className: 'au-diff-main' },
+                                  h(
+                                    'div',
+                                    { className: 'au-item-title-row' },
+                                    h('strong', null, pl.displayName || pl.name),
+                                    pl.displayName ? h('span', { className: 'au-mono' }, pl.name) : null,
+                                    renderStatusPill(pl.status),
+                                    pl.isSelf ? h('span', { className: 'au-pill' }, '当前运行插件，默认跳过') : null,
+                                  ),
+                                  h('span', { className: 'au-mono' }, pl.gitUrl ? `${pl.gitUrl}${pl.subdir ? ` (${pl.subdir})` : ''}${pl.commit ? ` @ ${pl.commit.slice(0, 7)}` : ''}` : (pl.spec || pl.warning || '')),
+                                ),
                               );
                             }),
                           ),
@@ -2657,22 +3152,26 @@ window.__ModuleLoader__.load({
                         h(
                           'div',
                           { className: 'au-item-main' },
-                          h('div', { className: 'au-item-name' }, 'API Key 引用（~/.dsh/.credentials.yaml refs）'),
+                          h('div', { className: 'au-item-name' }, 'API 密钥引用（~/.dsh/.credentials.yaml）'),
                           h(
                             'div',
                             { className: 'au-list' },
                             restorePlan.credentialRefs.map((ref) => h(
                               'label',
-                              { key: ref.key, className: 'au-check-row' },
+                              { key: ref.key, className: 'au-diff-row' },
                               h('input', {
                                 type: 'checkbox',
                                 disabled: !restoreOpts.restoreCredentialRefs,
                                 checked: restoreOpts.selectedRefKeys.includes(ref.key),
                                 onChange: () => toggleRestoreRef(ref.key),
                               }),
-                              h('span', { className: 'au-mono' }, ref.key),
-                              h('span', { className: 'au-pill' }, ref.masked),
-                              renderStatusPill(ref.status),
+                              h(
+                                'div',
+                                { className: 'au-item-title-row' },
+                                h('span', { className: 'au-mono' }, ref.key),
+                                h('span', { className: 'au-pill' }, ref.masked),
+                                renderStatusPill(ref.status),
+                              ),
                             )),
                           ),
                         ),
