@@ -123,6 +123,12 @@ test('wgqAuth plugin shard channel encrypts/decrypts sibling shards, isolates na
       (err) => err.code === 'AUTH_SHARD_MISMATCH',
     );
 
+    // Array payloads rejected (must be plain JSON object)
+    await assert.rejects(
+      () => svc.pushPluginShard('2fa', [1, 2, 3], {}, { consumer: '@wgq/dsh-2fa' }),
+      (err) => err.code === 'AUTH_INVALID_SHARD',
+    );
+
     // Agent origin blocked by default
     await assert.rejects(
       () => svc.pullPluginShard('2fa', { consumer: '@wgq/dsh-2fa', origin: 'agent' }),
