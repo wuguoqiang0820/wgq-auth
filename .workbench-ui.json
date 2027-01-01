@@ -4,5 +4,5 @@
   ],
   "prefix": "au-",
   "ignoreClasses": [],
-  "strictColors": false
+  "strictColors": true
 }

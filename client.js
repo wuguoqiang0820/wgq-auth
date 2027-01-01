@@ -24,7 +24,19 @@ window.__ModuleLoader__.load({
 
     /* @workbench-css */
     const CSS = `
+/* @workbench-ui:begin */
+/* Synced from @wgq/workbench-ui@0.1.0 (github:wuguoqiang0820/workbench-ui-kit) — run 'npm run sync:ui' to refresh */
+/* @wgq/workbench-ui · Design Tokens (Light / Dark + Automatic DSH Host Bridge)
+ *
+ * Single source of truth for both standalone web apps and DeepSeek Harness (DSH)
+ * plugins:
+ * - Inside DSH, '--wb-*' automatically inherits '--dsw-alias-*' tokens.
+ * - Outside DSH, '--wb-*' falls back cleanly to the built-in Light/Dark palette
+ *   (prefers-color-scheme + optional [data-theme="light"|"dark"] override).
+ */
+
 :root {
+  /* Raw Light Palette */
   --wb-raw-bg: #f6f7f9;
   --wb-raw-surface-1: #ffffff;
   --wb-raw-surface-2: #eef1f6;
@@ -51,8 +63,10 @@ window.__ModuleLoader__.load({
   --wb-raw-hover-danger: rgba(220, 38, 38, 0.1);
   --wb-raw-focus: rgba(37, 99, 235, 0.24);
   --wb-raw-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.07);
+  --wb-raw-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.09);
   --wb-raw-shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.22);
 
+  /* High-contrast Dark Terminal Surface (constant across light/dark modes) */
   --wb-term-bg: #0d1117;
   --wb-term-bar: #161b22;
   --wb-term-border: rgba(148, 163, 184, 0.22);
@@ -62,6 +76,7 @@ window.__ModuleLoader__.load({
   --wb-term-dot-y: #fbbf24;
   --wb-term-dot-g: #34d399;
 
+  /* Semantic Bridged Tokens (prefer DSH host tokens when present) */
   --wb-bg: var(--dsw-alias-bg-base, var(--wb-raw-bg));
   --wb-surface-1: var(--dsw-alias-bg-layer-1, var(--wb-raw-surface-1));
   --wb-surface-2: var(--dsw-alias-bg-layer-2, var(--wb-raw-surface-2));
@@ -90,10 +105,14 @@ window.__ModuleLoader__.load({
   --wb-hover: var(--dsw-alias-interactive-bg-hover, var(--wb-raw-hover));
   --wb-hover-danger: var(--dsw-alias-interactive-bg-hover-danger, var(--wb-raw-hover-danger));
   --wb-focus-ring: var(--dsw-focus-ring-color, var(--wb-raw-focus));
+  --wb-focus-width: var(--dsw-focus-ring-width, 2px);
   --wb-elevation: var(--dsw-elevation-prominent, var(--wb-raw-shadow-lg));
+  --wb-elevation-stroke: var(--dsw-elevation-stroke-color, var(--wb-border-2));
   --wb-shadow-sm: var(--wb-raw-shadow-sm);
+  --wb-shadow-md: var(--wb-raw-shadow-md);
   --wb-mask-bg: rgba(15, 23, 42, 0.52);
 
+  /* Typography & Radii */
   --wb-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans CJK SC", sans-serif;
   --wb-mono: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
   --wb-radius-xs: var(--dsw-radius-xs, 7px);
@@ -101,6 +120,7 @@ window.__ModuleLoader__.load({
   --wb-radius-md: var(--dsw-radius-md, 10px);
   --wb-radius-lg: var(--dsw-radius-lg, 14px);
   --wb-radius-xl: var(--dsw-radius-xl, 16px);
+  --wb-max-width: 1060px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -129,11 +149,483 @@ window.__ModuleLoader__.load({
     --wb-raw-hover: rgba(255, 255, 255, 0.055);
     --wb-raw-hover-danger: rgba(239, 68, 68, 0.14);
     --wb-raw-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.32);
+    --wb-raw-shadow-md: 0 8px 26px rgba(0, 0, 0, 0.32);
     --wb-raw-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.56);
   }
 }
 
+:root[data-theme="dark"] {
+  --wb-raw-bg: #0f1218;
+  --wb-raw-surface-1: #171c27;
+  --wb-raw-surface-2: #202635;
+  --wb-raw-input: #11151e;
+  --wb-raw-border-1: rgba(148, 163, 184, 0.17);
+  --wb-raw-border-2: rgba(148, 163, 184, 0.3);
+  --wb-raw-border-3: rgba(148, 163, 184, 0.42);
+  --wb-raw-text-1: #e7ecf5;
+  --wb-raw-text-2: #94a0b8;
+  --wb-raw-text-3: #79859e;
+  --wb-raw-brand: #4f8cff;
+  --wb-raw-brand-hover: #3b7bff;
+  --wb-raw-brand-soft: rgba(79, 140, 255, 0.17);
+  --wb-raw-ok: #22c55e;
+  --wb-raw-ok-soft: rgba(34, 197, 94, 0.16);
+  --wb-raw-warn: #f59e0b;
+  --wb-raw-warn-soft: rgba(245, 158, 11, 0.16);
+  --wb-raw-err: #f87171;
+  --wb-raw-err-soft: rgba(239, 68, 68, 0.16);
+  --wb-raw-purple: #a78bfa;
+  --wb-raw-purple-soft: rgba(139, 92, 246, 0.18);
+  --wb-raw-hover: rgba(255, 255, 255, 0.055);
+  --wb-raw-hover-danger: rgba(239, 68, 68, 0.14);
+  --wb-raw-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.32);
+  --wb-raw-shadow-md: 0 8px 26px rgba(0, 0, 0, 0.32);
+  --wb-raw-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.56);
+}
+
+/* @wgq/workbench-ui · Responsive Workbench Primitives (Desktop + Mobile)
+ * Requires tokens.css to be loaded before this stylesheet.
+ */
+
 .au-root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--wb-text-1);
+  font-family: var(--wb-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.au-shell { min-height: 100vh; display: flex; flex-direction: column; background: var(--wb-bg); color: var(--wb-text-1); }
+.au-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--wb-surface-1);
+  background: color-mix(in srgb, var(--wb-surface-1) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--wb-border-1);
+}
+.au-header-inner {
+  max-width: var(--wb-max-width);
+  margin: 0 auto;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.au-main {
+  width: 100%;
+  max-width: var(--wb-max-width);
+  margin: 0 auto;
+  padding: 18px 20px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.au-hidden { display: none !important; }
+.au-mono { font-family: var(--wb-mono); font-variant-numeric: tabular-nums; }
+.au-muted { color: var(--wb-text-2); }
+.au-strong { font-weight: 600; color: var(--wb-text-1); }
+.au-xs { font-size: 12px; }
+.au-break { word-break: break-all; }
+.au-center { text-align: center !important; padding: 20px 12px !important; }
+
+.au-stack { display: flex; flex-direction: column; gap: 12px; }
+.au-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.au-between { justify-content: space-between; }
+.au-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.au-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+@keyframes au-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--wb-ok-soft); }
+  60% { box-shadow: 0 0 0 5px transparent; }
+}
+@keyframes au-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Status Dots */
+.au-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; flex-shrink: 0; }
+.au-dot-sm { width: 6px; height: 6px; border-radius: 999px; display: inline-block; flex-shrink: 0; margin-right: 4px; }
+.au-dot.is-ok, .au-dot-sm.is-ok { background: var(--wb-ok); }
+.au-dot.is-warn, .au-dot-sm.is-warn { background: var(--wb-warn); }
+.au-dot.is-err, .au-dot-sm.is-err { background: var(--wb-err); }
+.au-dot.is-info, .au-dot-sm.is-info { background: var(--wb-brand); }
+.au-dot.is-subtle, .au-dot-sm.is-subtle { background: var(--wb-text-3); }
+.au-dot.is-pulse { animation: au-pulse 2.2s ease-in-out infinite; }
+
+/* 4-Card Operational Overview Hero Strip */
+.au-hero-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 780px) { .au-hero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+.au-hero-card {
+  border: 1px solid var(--wb-card-border);
+  border-radius: var(--wb-radius-md);
+  padding: 12px 14px;
+  background: var(--wb-card-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.au-hero-clickable { cursor: pointer; }
+.au-hero-clickable:hover { border-color: var(--wb-border-3); background: var(--wb-hover); }
+.au-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 20px; }
+.au-hero-label { font-size: 12px; color: var(--wb-text-2); font-weight: 500; }
+.au-hero-val { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.25; }
+.au-hero-sub { font-size: 11.5px; color: var(--wb-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Toggle Switch */
+.au-switch {
+  appearance: none;
+  border: 0;
+  padding: 2px;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--wb-border-3);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  transition: background 0.18s ease, opacity 0.15s ease;
+}
+.au-switch.is-on { background: var(--wb-btn-primary); }
+.au-switch:disabled { opacity: 0.5; cursor: default; }
+.au-switch-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--wb-btn-primary-fg);
+  box-shadow: var(--wb-shadow-sm);
+  transform: translateX(0);
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.au-switch.is-on .au-switch-thumb { transform: translateX(14px); }
+
+/* Segmented Pill Navigation & Underline Subtabs */
+.au-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.au-seg-tabs {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface-2);
+  border: 1px solid var(--wb-border-1);
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.au-seg-tabs::-webkit-scrollbar { display: none; }
+.au-seg-tab {
+  appearance: none;
+  border: 0;
+  border-radius: calc(var(--wb-radius-md) - 3px);
+  background: transparent;
+  color: var(--wb-text-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 6px 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.au-seg-tab:hover { color: var(--wb-text-1); }
+.au-seg-tab.is-active {
+  background: var(--wb-surface-1);
+  color: var(--wb-text-1);
+  font-weight: 600;
+  box-shadow: var(--wb-shadow-sm), 0 0 0 1px var(--wb-border-1);
+}
+.au-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 6px;
+  min-width: 18px;
+  text-align: center;
+  border-radius: 999px;
+  background: var(--wb-surface-2);
+  color: var(--wb-text-2);
+}
+.au-seg-tab.is-active .au-pill { background: var(--wb-brand-soft); color: var(--wb-brand); }
+
+.au-subtabs {
+  display: flex;
+  gap: 2px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--wb-border-1);
+  margin: 14px 0 12px;
+}
+.au-subtabs::-webkit-scrollbar { display: none; }
+.au-subtab {
+  appearance: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--wb-text-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 7px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.au-subtab:hover { color: var(--wb-text-1); }
+.au-subtab.is-active { color: var(--wb-brand); border-bottom-color: var(--wb-brand); font-weight: 600; }
+
+/* Cards, Detail Panel & KPI Grid */
+.au-card {
+  border: 1px solid var(--wb-card-border);
+  border-radius: var(--wb-radius-lg);
+  padding: 15px 16px;
+  background: var(--wb-card-bg);
+}
+.au-subcard {
+  border: 1px solid var(--wb-border-1);
+  border-radius: var(--wb-radius-md);
+  padding: 13px 14px;
+  background: var(--wb-bg);
+}
+.au-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.au-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.au-detail-panel { padding: 0; overflow: hidden; }
+.au-detail-panel > *:not(.au-detail-banner) { margin-left: 16px; margin-right: 16px; }
+.au-detail-panel > *:last-child { margin-bottom: 16px; }
+.au-detail-banner { padding: 14px 16px; background: var(--wb-surface-2); border-bottom: 1px solid var(--wb-border-1); margin-bottom: 14px; }
+
+.au-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; }
+.au-stat { border: 1px solid var(--wb-border-1); border-radius: var(--wb-radius-sm); padding: 9px 11px; background: var(--wb-bg); text-align: left; min-width: 0; }
+.au-stat-btn { appearance: none; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; transition: border-color 0.14s ease, background 0.14s ease; }
+.au-stat-btn:hover, .au-stat-btn.is-active { border-color: var(--wb-brand); background: var(--wb-hover); }
+.au-stat-val { font-size: 15px; font-weight: 650; margin-top: 3px; }
+.au-stat-sub { font-size: 11px; color: var(--wb-text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Overflow Chips & Scrollable List Tables (for large lists like ports/tags) */
+.au-chips { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
+.au-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 550;
+  font-family: var(--wb-mono);
+  background: var(--wb-surface-1);
+  border: 1px solid var(--wb-border-1);
+  color: var(--wb-text-1);
+  white-space: nowrap;
+}
+.au-chip.is-more { background: var(--wb-brand-soft); border-color: transparent; color: var(--wb-brand); }
+.au-filter-pill {
+  appearance: none;
+  border: 1px solid var(--wb-border-1);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--wb-text-2);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.au-filter-pill.is-active { border-color: var(--wb-brand); background: var(--wb-brand-soft); color: var(--wb-brand); font-weight: 600; }
+
+.au-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--wb-border-1); border-radius: var(--wb-radius-md); }
+.au-scroll-table { max-height: 360px; overflow-y: auto; }
+.au-scroll-table thead th { position: sticky; top: 0; z-index: 1; background: var(--wb-surface-1); }
+.au-table { width: 100%; border-collapse: collapse; font-size: 12.2px; }
+.au-table th, .au-table td { text-align: left; padding: 8px 11px; border-bottom: 1px solid var(--wb-border-1); }
+.au-table th { color: var(--wb-text-2); font-weight: 550; font-size: 11.5px; white-space: nowrap; background: var(--wb-surface-2); }
+.au-table tbody tr:hover td { background: var(--wb-hover); }
+.au-table tr:last-child td { border-bottom: 0; }
+
+/* Grids, Forms, Buttons & Badges */
+.au-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.au-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.au-split-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 700px) { .au-grid-2, .au-grid-3 { grid-template-columns: 1fr; } }
+
+.au-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; min-width: 0; }
+.au-label { font-size: 12px; font-weight: 500; color: var(--wb-text-2); }
+.au-input, .au-select, .au-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--wb-border-2);
+  border-radius: var(--wb-radius-sm);
+  background: var(--wb-input-bg);
+  color: var(--wb-text-1);
+  font: inherit;
+  font-size: 12.5px;
+  padding: 7px 10px;
+  outline: none;
+}
+.au-input:focus, .au-select:focus, .au-textarea:focus {
+  border-color: var(--wb-brand);
+  box-shadow: 0 0 0 var(--wb-focus-width) var(--wb-focus-ring);
+}
+
+.au-btn {
+  appearance: none;
+  border: 1px solid var(--wb-border-2);
+  border-radius: var(--wb-radius-sm);
+  background: var(--wb-surface-1);
+  color: var(--wb-text-1);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 6px 12px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.au-btn:hover:not(:disabled) { border-color: var(--wb-border-3); background: var(--wb-hover); }
+.au-btn:disabled { opacity: 0.48; cursor: default; }
+.au-btn-xs { padding: 4px 10px; font-size: 12px; border-radius: var(--wb-radius-xs); }
+.au-btn-primary { background: var(--wb-btn-primary); border-color: transparent; color: var(--wb-btn-primary-fg); }
+.au-btn-primary:hover:not(:disabled) { background: var(--wb-btn-primary-hover); border-color: transparent; color: var(--wb-btn-primary-fg); }
+.au-btn-danger { border-color: var(--wb-err); color: var(--wb-err); background: transparent; }
+.au-btn-danger:hover:not(:disabled) { background: var(--wb-hover-danger); }
+.au-btn-ghost { border-color: transparent; background: transparent; color: var(--wb-text-2); }
+.au-btn-ghost:hover:not(:disabled) { background: var(--wb-hover); border-color: transparent; color: var(--wb-text-1); }
+
+.au-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 550; white-space: nowrap; }
+.au-badge-ok { background: var(--wb-ok-soft); color: var(--wb-ok); }
+.au-badge-info { background: var(--wb-brand-soft); color: var(--wb-brand); }
+.au-badge-warn { background: var(--wb-warn-soft); color: var(--wb-warn); }
+.au-badge-err { background: var(--wb-err-soft); color: var(--wb-err); }
+.au-badge-purple { background: var(--wb-purple-soft); color: var(--wb-purple); }
+.au-badge-subtle { background: var(--wb-surface-2); color: var(--wb-text-2); }
+
+.au-alert { padding: 10px 13px; border-radius: var(--wb-radius-sm); font-size: 12.5px; margin-bottom: 10px; border: 1px solid transparent; }
+.au-alert-ok { background: var(--wb-ok-soft); border-color: var(--wb-ok); }
+.au-alert-warn { background: var(--wb-warn-soft); border-color: var(--wb-warn); }
+.au-alert-err { background: var(--wb-err-soft); border-color: var(--wb-err); }
+
+/* High-Contrast Dark Terminal Surface */
+.au-term { border-radius: var(--wb-radius-md); overflow: hidden; border: 1px solid var(--wb-term-border); background: var(--wb-term-bg); color: var(--wb-term-fg); }
+.au-term-bar { display: flex; align-items: center; justify-content: space-between; padding: 7px 11px; background: var(--wb-term-bar); border-bottom: 1px solid var(--wb-term-border); }
+.au-term-dots { display: inline-flex; gap: 5px; }
+.au-term-dots i { width: 8px; height: 8px; border-radius: 999px; display: inline-block; opacity: 0.75; }
+.au-term-dots i.is-r { background: var(--wb-term-dot-r); }
+.au-term-dots i.is-y { background: var(--wb-term-dot-y); }
+.au-term-dots i.is-g { background: var(--wb-term-dot-g); }
+.au-term-title { font-size: 11.5px; color: var(--wb-term-muted); font-family: var(--wb-mono); }
+.au-term-body { margin: 0; padding: 11px 13px; font-family: var(--wb-mono); font-size: 12px; line-height: 1.58; max-height: 240px; overflow: auto; white-space: pre-wrap; word-break: break-all; color: var(--wb-term-fg); }
+.au-term-body.is-tall { max-height: 360px; }
+
+/* Frosted Modal (Desktop Center Dialog -> Mobile Bottom Sheet) */
+.au-modal-mask { position: fixed; inset: 0; z-index: 9999; background: var(--wb-mask-bg); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.au-modal {
+  width: min(100%, 560px);
+  max-height: 88vh;
+  overflow: auto;
+  border-radius: var(--wb-radius-xl);
+  border: 1px solid var(--wb-elevation-stroke);
+  background: var(--wb-surface-1);
+  color: var(--wb-text-1);
+  box-shadow: var(--wb-elevation);
+  animation: au-pop 0.16s ease-out;
+}
+.au-modal.is-wide { width: min(100%, 740px); }
+.au-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 15px 18px; border-bottom: 1px solid var(--wb-border-1); }
+.au-modal-body { padding: 16px 18px 18px; }
+.au-modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--wb-border-1); }
+
+/* Floating Toast */
+.au-toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 10001;
+  padding: 10px 15px;
+  border-radius: var(--wb-radius-md);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: var(--wb-elevation);
+  border: 1px solid var(--wb-elevation-stroke);
+  background: var(--wb-surface-1);
+  color: var(--wb-text-1);
+  max-width: 440px;
+  animation: au-pop 0.16s ease-out;
+}
+
+/* Mobile & Compact Viewport Refinements (<= 640px) */
+@media (max-width: 640px) {
+  .au-header-inner { padding: 9px 12px; }
+  .au-main { padding: 12px 12px 44px; gap: 11px; }
+  .au-root { gap: 11px; }
+  .au-hero-card { padding: 10px 11px; gap: 3px; }
+  .au-hero-val { font-size: 15.5px; }
+  .au-hero-sub { font-size: 11px; }
+  .au-topbar { flex-wrap: nowrap; gap: 8px; }
+  .au-topbar > .au-btn { flex-shrink: 0; }
+  .au-seg-tabs { flex: 1; min-width: 0; }
+  .au-seg-tab { padding: 7px 10px; font-size: 12px; min-height: 34px; }
+  .au-card { padding: 12px 13px; border-radius: var(--wb-radius-md); }
+  .au-detail-banner { padding: 12px 13px; margin-bottom: 12px; }
+  .au-detail-panel > *:not(.au-detail-banner) { margin-left: 12px; margin-right: 12px; }
+  .au-detail-panel > *:last-child { margin-bottom: 12px; }
+  .au-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .au-stat-val { font-size: 14px; overflow-wrap: anywhere; }
+  .au-btn { min-height: 36px; padding: 7px 12px; }
+  .au-btn-xs { min-height: 32px; padding: 5px 10px; }
+  .au-subtab { padding: 8px 11px; min-height: 36px; }
+  .au-scroll-table { max-height: 300px; }
+  .au-term-body { max-height: 200px; font-size: 11.5px; }
+  .au-term-body.is-tall { max-height: 270px; }
+  .au-modal-mask { align-items: flex-end; padding: 0; }
+  .au-modal, .au-modal.is-wide {
+    width: 100%;
+    max-height: 90dvh;
+    border-radius: 16px 16px 0 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+  .au-modal-head { position: sticky; top: 0; z-index: 2; background: var(--wb-surface-1); padding: 13px 15px; }
+  .au-modal-body { padding: 13px 15px calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .au-modal-foot { flex-direction: column-reverse; align-items: stretch; }
+  .au-modal-foot > .au-btn { width: 100%; }
+  .au-toast {
+    left: 12px;
+    right: 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    max-width: none;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) and (pointer: coarse) {
+  .au-input, .au-select, .au-textarea { font-size: 16px; }
+}
+/* @workbench-ui:end */
+
+/* @wgq/dsh-auth domain layout extensions (strict --wb-* tokens only) */
+.au-scroll-host {
   box-sizing: border-box;
   width: 100%;
   height: 100%;
@@ -141,42 +633,27 @@ window.__ModuleLoader__.load({
   background: var(--wb-bg);
   color: var(--wb-text-1);
   font-family: var(--wb-sans);
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.5;
-  padding: 20px 22px 44px;
+  -webkit-font-smoothing: antialiased;
 }
 
-.au-root *,
-.au-root *::before,
-.au-root *::after {
+.au-scroll-host *,
+.au-scroll-host *::before,
+.au-scroll-host *::after {
   box-sizing: border-box;
-}
-
-.au-wrap {
-  max-width: 1080px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.au-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
 }
 
 .au-brand-box {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
 }
 
 .au-logo {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   border-radius: var(--wb-radius-md);
   background: var(--wb-brand-soft);
   color: var(--wb-brand);
@@ -189,23 +666,30 @@ window.__ModuleLoader__.load({
 
 .au-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--wb-text-1);
+  line-height: 1.3;
 }
 
 .au-sub {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--wb-text-2);
 }
 
-.au-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+.au-card-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--wb-text-1);
+}
+
+.au-gate-card {
+  max-width: 520px;
+  width: 100%;
+  margin: 28px auto;
 }
 
 .au-banner {
@@ -214,10 +698,15 @@ window.__ModuleLoader__.load({
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 12px 15px;
-  border-radius: var(--wb-radius-lg);
+  padding: 11px 14px;
+  border-radius: var(--wb-radius-md);
   border: 1px solid var(--wb-border-1);
   background: var(--wb-surface-1);
+}
+
+.au-banner-ok {
+  background: var(--wb-ok-soft);
+  border-color: var(--wb-ok);
 }
 
 .au-banner-warn {
@@ -230,176 +719,18 @@ window.__ModuleLoader__.load({
   border-color: var(--wb-err);
 }
 
-.au-banner-ok {
-  background: var(--wb-ok-soft);
-  border-color: var(--wb-ok);
-}
-
 .au-banner-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   flex: 1;
-  min-width: 220px;
+  min-width: 200px;
 }
 
 .au-banner-title {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--wb-text-1);
-}
-
-.au-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.au-stat {
-  background: var(--wb-card-bg);
-  border: 1px solid var(--wb-card-border);
-  border-radius: var(--wb-radius-lg);
-  padding: 13px 15px;
-  box-shadow: var(--wb-shadow-sm);
-}
-
-.au-stat-label {
-  font-size: 12px;
-  color: var(--wb-text-3);
-  margin-bottom: 6px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.au-stat-val {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--wb-text-1);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.au-stat-sub {
-  margin-top: 3px;
-  font-size: 11.5px;
-  color: var(--wb-text-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.au-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  display: inline-block;
-  flex-shrink: 0;
-}
-
-.au-dot-ok {
-  background: var(--wb-ok);
-  box-shadow: 0 0 0 3px var(--wb-ok-soft);
-}
-
-.au-dot-warn {
-  background: var(--wb-warn);
-  box-shadow: 0 0 0 3px var(--wb-warn-soft);
-}
-
-.au-dot-err {
-  background: var(--wb-err);
-  box-shadow: 0 0 0 3px var(--wb-err-soft);
-}
-
-.au-tabs {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--wb-radius-md);
-  background: var(--wb-surface-2);
-  border: 1px solid var(--wb-border-1);
-  width: fit-content;
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.au-tab {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: var(--wb-text-2);
-  font: inherit;
   font-size: 13px;
-  font-weight: 600;
-  padding: 7px 14px;
-  border-radius: var(--wb-radius-sm);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.14s, color 0.14s;
-}
-
-.au-tab:hover {
+  font-weight: 650;
   color: var(--wb-text-1);
-  background: var(--wb-hover);
-}
-
-.au-tab-active {
-  background: var(--wb-surface-1);
-  color: var(--wb-text-1);
-  box-shadow: var(--wb-shadow-sm);
-}
-
-.au-card {
-  background: var(--wb-card-bg);
-  border: 1px solid var(--wb-card-border);
-  border-radius: var(--wb-radius-lg);
-  padding: 16px 18px;
-  box-shadow: var(--wb-shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.au-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.au-card-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--wb-text-1);
-}
-
-.au-gate-card {
-  max-width: 540px;
-  width: 100%;
-  margin: 24px auto;
-  background: var(--wb-card-bg);
-  border: 1px solid var(--wb-card-border);
-  border-radius: var(--wb-radius-xl);
-  padding: 24px;
-  box-shadow: var(--wb-shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.au-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
 }
 
 .au-filter-group {
@@ -408,42 +739,7 @@ window.__ModuleLoader__.load({
   gap: 8px;
   flex-wrap: wrap;
   flex: 1;
-  min-width: 200px;
-}
-
-.au-input,
-.au-select,
-.au-textarea {
-  width: 100%;
-  background: var(--wb-input-bg);
-  color: var(--wb-text-1);
-  border: 1px solid var(--wb-border-2);
-  border-radius: var(--wb-radius-sm);
-  padding: 8px 10px;
-  font: inherit;
-  font-size: 13px;
-  outline: none;
-  transition: border-color 0.14s, box-shadow 0.14s;
-}
-
-.au-input:focus,
-.au-select:focus,
-.au-textarea:focus {
-  border-color: var(--wb-brand);
-  box-shadow: 0 0 0 2px var(--wb-focus-ring);
-}
-
-.au-input-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.au-textarea {
-  min-height: 92px;
-  resize: vertical;
-  font-family: var(--wb-mono);
-  font-size: 12px;
+  min-width: 180px;
 }
 
 .au-search {
@@ -455,61 +751,92 @@ window.__ModuleLoader__.load({
   min-width: 140px;
 }
 
-.au-btn {
-  appearance: none;
-  border: 1px solid var(--wb-border-2);
-  background: var(--wb-surface-1);
-  color: var(--wb-text-1);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 7px 12px;
-  border-radius: var(--wb-radius-sm);
-  cursor: pointer;
+.au-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.au-inline-input {
+  padding: 5px 8px;
+  font-size: 12px;
+  min-width: 210px;
+}
+
+.au-field-full {
+  grid-column: 1 / -1;
+}
+
+.au-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.au-check-row {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--wb-text-2);
+  cursor: pointer;
+}
+
+.au-item {
+  border: 1px solid var(--wb-border-1);
+  background: var(--wb-bg);
+  border-radius: var(--wb-radius-md);
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.au-item-main {
+  display: flex;
+  flex-direction: column;
   gap: 6px;
-  white-space: nowrap;
-  text-decoration: none;
-  transition: background 0.14s, border-color 0.14s, opacity 0.14s;
+  min-width: 0;
+  flex: 1 1 220px;
 }
 
-.au-btn:hover:not(:disabled) {
-  background: var(--wb-hover);
-  border-color: var(--wb-border-3);
+.au-item-ops {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
-.au-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+.au-empty {
+  text-align: center;
+  padding: 26px 16px;
+  border: 1px dashed var(--wb-border-2);
+  border-radius: var(--wb-radius-md);
+  color: var(--wb-text-3);
+  font-size: 12.5px;
 }
 
-.au-btn-primary {
-  background: var(--wb-btn-primary);
-  border-color: var(--wb-btn-primary);
-  color: var(--wb-btn-primary-fg);
+.au-details {
+  border: 1px solid var(--wb-border-1);
+  border-radius: var(--wb-radius-md);
+  padding: 9px 12px;
+  background: var(--wb-bg);
 }
 
-.au-btn-primary:hover:not(:disabled) {
-  background: var(--wb-btn-primary-hover);
-  border-color: var(--wb-btn-primary-hover);
+.au-details-summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--wb-text-2);
+  user-select: none;
 }
 
-.au-btn-danger {
-  color: var(--wb-err);
-  border-color: var(--wb-err-soft);
-}
-
-.au-btn-danger:hover:not(:disabled) {
-  background: var(--wb-hover-danger);
-  border-color: var(--wb-err);
-}
-
-.au-btn-xs {
-  padding: 4px 9px;
-  font-size: 12px;
-  border-radius: var(--wb-radius-xs);
+.au-details-body {
+  margin-top: 12px;
 }
 
 .au-link-row {
@@ -530,660 +857,56 @@ window.__ModuleLoader__.load({
   text-decoration: underline;
 }
 
-.au-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 600;
-  background: var(--wb-surface-2);
-  color: var(--wb-text-2);
-  border: 1px solid var(--wb-border-1);
-  white-space: nowrap;
+.au-step-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.au-pill-brand {
+.au-step-card {
+  border: 1px solid var(--wb-border-1);
+  border-radius: var(--wb-radius-md);
+  padding: 12px 13px;
+  background: var(--wb-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.au-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
   background: var(--wb-brand-soft);
   color: var(--wb-brand);
-  border-color: transparent;
-}
-
-.au-pill-ok {
-  background: var(--wb-ok-soft);
-  color: var(--wb-ok);
-  border-color: transparent;
-}
-
-.au-pill-warn {
-  background: var(--wb-warn-soft);
-  color: var(--wb-warn);
-  border-color: transparent;
-}
-
-.au-pill-err {
-  background: var(--wb-err-soft);
-  color: var(--wb-err);
-  border-color: transparent;
-}
-
-.au-pill-purple {
-  background: var(--wb-purple-soft);
-  color: var(--wb-purple);
-  border-color: transparent;
-}
-
-.au-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.au-item {
-  border: 1px solid var(--wb-border-1);
-  background: var(--wb-surface-1);
-  border-radius: var(--wb-radius-md);
-  padding: 13px 15px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.au-item-main {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  flex: 1 1 240px;
-  max-width: 100%;
-}
-
-.au-profile-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  flex-wrap: wrap;
-}
-
-.au-profile-compact-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 10px;
-}
-
-.au-plugin-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 8px;
-  width: 100%;
-}
-
-.au-plugin-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 10px 12px;
-  border-radius: var(--wb-radius-md);
-  border: 1px solid var(--wb-border-1);
-  background: var(--wb-surface-2);
-  min-width: 0;
-}
-
-.au-plugin-tile-warn {
-  border-color: var(--wb-err);
-  background: var(--wb-err-soft);
-}
-
-.au-plugin-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-
-.au-plugin-name {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--wb-text-1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-
-.au-plugin-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-  font-size: 11.5px;
-  color: var(--wb-text-2);
-}
-
-.au-plugin-pkg {
-  font-family: var(--wb-mono);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-
-.au-plugin-src {
-  white-space: nowrap;
-  flex-shrink: 0;
-  color: var(--wb-text-3);
-}
-
-.au-env-metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.au-env-metric {
-  padding: 10px 12px;
-  border-radius: var(--wb-radius-md);
-  border: 1px solid var(--wb-border-1);
-  background: var(--wb-surface-2);
-  min-width: 0;
-}
-
-.au-env-metric-label {
-  font-size: 11.5px;
-  color: var(--wb-text-3);
-  margin-bottom: 3px;
-}
-
-.au-env-metric-val {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--wb-text-1);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.au-env-metric-sub {
-  margin-top: 2px;
-  font-size: 11.5px;
-  color: var(--wb-text-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.au-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--wb-text-2);
-  margin-top: 2px;
-}
-
-.au-option-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: var(--wb-radius-md);
-  border: 1px solid var(--wb-border-1);
-  background: var(--wb-surface-1);
-  cursor: pointer;
-  min-width: 0;
-  transition: border-color 0.14s, background 0.14s;
-}
-
-.au-option-card:hover {
-  background: var(--wb-hover);
-}
-
-.au-option-card-on {
-  border-color: var(--wb-brand);
-}
-
-.au-option-card input[type="checkbox"] {
-  margin-top: 3px;
-  flex-shrink: 0;
-}
-
-.au-option-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
-
-.au-option-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.au-option-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--wb-text-1);
-}
-
-.au-ref-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 8px;
-}
-
-.au-ref-tile {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: var(--wb-radius-sm);
-  border: 1px solid var(--wb-border-1);
-  background: var(--wb-surface-1);
-  min-width: 0;
-}
-
-.au-subpanel {
-  border: 1px solid var(--wb-border-1);
-  background: var(--wb-surface-2);
-  border-radius: var(--wb-radius-md);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-.au-subpanel-warn {
-  border-color: var(--wb-warn);
-}
-
-.au-check-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.au-check-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 16px;
-}
-
-.au-diff-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: var(--wb-radius-sm);
-  border: 1px solid var(--wb-border-1);
-  background: var(--wb-surface-2);
-  cursor: pointer;
-  min-width: 0;
-}
-
-.au-diff-main {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  flex: 1;
-}
-
-.au-item-title-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.au-item-name {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--wb-text-1);
-}
-
-.au-mono {
-  font-family: var(--wb-mono);
-  font-size: 12.5px;
-  color: var(--wb-text-2);
-  word-break: break-all;
-}
-
-.au-pills-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.au-item-ops {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.au-empty {
-  text-align: center;
-  padding: 28px 16px;
-  border: 1px dashed var(--wb-border-2);
-  border-radius: var(--wb-radius-md);
-  color: var(--wb-text-3);
-  font-size: 13px;
-}
-
-.au-hint {
-  background: var(--wb-surface-2);
-  border: 1px solid var(--wb-border-1);
-  border-radius: var(--wb-radius-sm);
-  padding: 10px 12px;
-  font-size: 12.5px;
-  color: var(--wb-text-2);
-}
-
-.au-code-box {
-  flex: 1;
-  min-width: 220px;
-  background: var(--wb-surface-2);
-  border: 1px solid var(--wb-border-1);
-  border-radius: var(--wb-radius-sm);
-  padding: 8px 11px;
-  font-family: var(--wb-mono);
-  font-size: 12.5px;
-  color: var(--wb-text-1);
-  word-break: break-all;
-}
-
-.au-details {
-  border: 1px solid var(--wb-border-1);
-  border-radius: var(--wb-radius-md);
-  padding: 10px 12px;
-  background: var(--wb-surface-2);
-}
-
-.au-details-summary {
-  cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--wb-text-2);
-  user-select: none;
-}
-
-.au-details-body {
-  margin-top: 12px;
-}
-
-.au-term {
-  background: var(--wb-term-bg);
-  color: var(--wb-term-fg);
-  border: 1px solid var(--wb-term-border);
-  border-radius: var(--wb-radius-md);
-  overflow: hidden;
-  font-family: var(--wb-mono);
   font-size: 12px;
-}
-
-.au-term-bar {
-  background: var(--wb-term-bar);
-  border-bottom: 1px solid var(--wb-term-border);
-  padding: 7px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--wb-term-muted);
-}
-
-.au-term-dots {
+  font-weight: 700;
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.au-term-dot-r { width: 9px; height: 9px; border-radius: 50%; background: var(--wb-term-dot-r); }
-.au-term-dot-y { width: 9px; height: 9px; border-radius: 50%; background: var(--wb-term-dot-y); }
-.au-term-dot-g { width: 9px; height: 9px; border-radius: 50%; background: var(--wb-term-dot-g); }
-
-.au-term-body {
-  margin: 0;
-  padding: 12px;
-  white-space: pre-wrap;
-  word-break: break-word;
-  max-height: 220px;
-  overflow-y: auto;
-  line-height: 1.55;
-}
-
-.au-table-wrap {
-  width: 100%;
-  overflow-x: auto;
-  border: 1px solid var(--wb-border-1);
-  border-radius: var(--wb-radius-md);
-}
-
-.au-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12.5px;
-}
-
-.au-table th,
-.au-table td {
-  text-align: left;
-  padding: 9px 11px;
-  border-bottom: 1px solid var(--wb-border-1);
-}
-
-.au-table th {
-  background: var(--wb-surface-2);
-  color: var(--wb-text-2);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.au-table tr:last-child td {
-  border-bottom: 0;
-}
-
-.au-form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.au-field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.au-field-full {
-  grid-column: 1 / -1;
-}
-
-.au-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--wb-text-2);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.au-check-row {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 7px;
-  font-size: 12.5px;
-  color: var(--wb-text-2);
-  cursor: pointer;
-  min-width: 0;
-}
-
-.au-check-row input[type="checkbox"],
-.au-diff-row input[type="checkbox"] {
-  margin-top: 3px;
-  flex-shrink: 0;
-}
-
-.au-policy-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.au-modal-mask {
-  position: fixed;
-  inset: 0;
-  background: var(--wb-mask-bg);
-  display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px;
-  z-index: 1200;
+  flex-shrink: 0;
 }
 
-.au-modal {
-  width: 100%;
-  max-width: 640px;
-  max-height: 88vh;
-  background: var(--wb-surface-1);
-  border: 1px solid var(--wb-border-2);
-  border-radius: var(--wb-radius-xl);
-  box-shadow: var(--wb-elevation);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+.au-table-check {
+  width: 34px;
+  text-align: center;
 }
 
-.au-modal-head {
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--wb-border-1);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.au-modal-body {
-  padding: 16px 18px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.au-modal-foot {
-  padding: 12px 18px;
-  border-top: 1px solid var(--wb-border-1);
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.au-toast {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
-  z-index: 1400;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border-radius: var(--wb-radius-md);
-  background: var(--wb-surface-1);
-  border: 1px solid var(--wb-border-2);
-  box-shadow: var(--wb-elevation);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--wb-text-1);
-  max-width: min(460px, calc(100vw - 36px));
-}
-
-.au-toast-ok {
-  border-color: var(--wb-ok);
-}
-
-.au-toast-err {
-  border-color: var(--wb-err);
-}
-
-.au-badge-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  background: var(--wb-brand-soft);
-  color: var(--wb-brand);
-}
-
-@media (max-width: 820px) {
-  .au-stats,
-  .au-env-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .au-policy-grid {
+@media (max-width: 780px) {
+  .au-step-list {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 640px) {
-  .au-root {
-    padding: 14px 12px 32px;
-  }
-  .au-form-grid,
-  .au-check-grid {
-    grid-template-columns: 1fr;
-  }
   .au-search {
     max-width: 100%;
   }
   .au-input-row {
     flex-wrap: wrap;
   }
-  .au-modal-mask {
-    align-items: flex-end;
-    padding: 0;
-  }
-  .au-modal {
-    max-width: 100%;
-    max-height: 90vh;
-    border-radius: var(--wb-radius-xl) var(--wb-radius-xl) 0 0;
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-}
-
-@media (max-width: 640px) and (pointer: coarse) {
-  .au-input,
-  .au-select,
-  .au-textarea {
-    font-size: 16px;
+  .au-inline-input {
+    min-width: 160px;
   }
 }
 `;
@@ -1258,6 +981,7 @@ window.__ModuleLoader__.load({
           password: '',
           privateKey: '',
           keyPath: '',
+          captureKeyFromPath: false,
           passphrase: '',
           sudoPassword: '',
           useAgent: false,
@@ -1285,6 +1009,7 @@ window.__ModuleLoader__.load({
         password: '',
         privateKey: '',
         keyPath: item.keyPath || '',
+        captureKeyFromPath: false,
         passphrase: '',
         sudoPassword: '',
         useAgent: Boolean(item.useAgent),
@@ -1301,6 +1026,41 @@ window.__ModuleLoader__.load({
         hasPrivateKey: Boolean(item.hasPrivateKey),
         hasPassphrase: Boolean(item.hasPassphrase),
         hasSudoPassword: Boolean(item.hasSudoPassword),
+      };
+    }
+
+    function emptySshKeyForm(item = null) {
+      if (!item) {
+        return {
+          id: '',
+          name: '',
+          filename: 'id_ed25519',
+          privateKey: '',
+          publicKey: '',
+          passphrase: '',
+          tags: '',
+          note: '',
+          hasPrivateKey: false,
+          hasPublicKey: false,
+          hasPassphrase: false,
+          clearPassphrase: false,
+          clearPublicKey: false,
+        };
+      }
+      return {
+        id: item.id,
+        name: item.name || '',
+        filename: item.filename || 'id_ed25519',
+        privateKey: '',
+        publicKey: item.publicKey || '',
+        passphrase: '',
+        tags: (item.tags || []).join(', '),
+        note: item.note || '',
+        hasPrivateKey: Boolean(item.hasPrivateKey),
+        hasPublicKey: Boolean(item.hasPublicKey),
+        hasPassphrase: Boolean(item.hasPassphrase),
+        clearPassphrase: false,
+        clearPublicKey: false,
       };
     }
 
@@ -1362,7 +1122,48 @@ window.__ModuleLoader__.load({
 
     function DetailBadge({ subject } = {}) {
       if (subject && (subject.kind !== 'bundle' || subject.pkg?.name !== PKG_NAME)) return null;
-      return h('span', { className: 'au-badge-pill' }, 'GitHub 私库强加密 · 免登录');
+      return h('span', { className: 'au-badge au-badge-info' }, 'GitHub 私库强加密 · 免登录');
+    }
+
+    function Switch({ checked, onChange, disabled, label }) {
+      return h(
+        'button',
+        {
+          type: 'button',
+          role: 'switch',
+          'aria-checked': String(Boolean(checked)),
+          'aria-label': label || '切换开关',
+          disabled: Boolean(disabled),
+          className: `au-switch${checked ? ' is-on' : ''}`,
+          onClick: () => !disabled && onChange(!checked),
+        },
+        h('span', { className: 'au-switch-thumb' }),
+      );
+    }
+
+    function TerminalBox({ title, content, tall, actions }) {
+      return h(
+        'div',
+        { className: 'au-term' },
+        h(
+          'div',
+          { className: 'au-term-bar' },
+          h(
+            'div',
+            { className: 'au-row' },
+            h(
+              'span',
+              { className: 'au-term-dots' },
+              h('i', { className: 'is-r' }),
+              h('i', { className: 'is-y' }),
+              h('i', { className: 'is-g' }),
+            ),
+            h('span', { className: 'au-term-title' }, title || 'output'),
+          ),
+          actions || null,
+        ),
+        h('pre', { className: `au-term-body${tall ? ' is-tall' : ''}` }, content || ''),
+      );
     }
 
     function AuthWorkbenchPanel() {
@@ -1374,19 +1175,25 @@ window.__ModuleLoader__.load({
       const [githubSync, setGithubSync] = useState(null);
       const [legacyVault, setLegacyVault] = useState({ available: false });
       const [sshHosts, setSshHosts] = useState([]);
+      const [sshKeys, setSshKeys] = useState([]);
       const [accounts, setAccounts] = useState([]);
       const [audit, setAudit] = useState([]);
       const [tab, setTab] = useState('github');
+      const [sshSubtab, setSshSubtab] = useState('hosts');
       const [nowMs, setNowMs] = useState(() => Date.now());
       const [toast, setToast] = useState(null);
 
       // Filters
       const [sshQuery, setSshQuery] = useState('');
+      const [sshKeyQuery, setSshKeyQuery] = useState('');
       const [accQuery, setAccQuery] = useState('');
       const [accServiceFilter, setAccServiceFilter] = useState('all');
 
       // Modals
       const [sshModal, setSshModal] = useState(null);
+      const [sshKeyModal, setSshKeyModal] = useState(null);
+      const [discoverKeysModal, setDiscoverKeysModal] = useState(null);
+      const [restoreKeyModal, setRestoreKeyModal] = useState(null);
       const [accModal, setAccModal] = useState(null);
       const [importModal, setImportModal] = useState(null);
       const [probeLog, setProbeLog] = useState(null);
@@ -1418,6 +1225,8 @@ window.__ModuleLoader__.load({
       const [legacyPw, setLegacyPw] = useState('');
 
       // DSH Environment Snapshot & One-Click Restore state
+      const [envSubtab, setEnvSubtab] = useState('push');
+      const [envProfileFilter, setEnvProfileFilter] = useState('all');
       const [envLoading, setEnvLoading] = useState(false);
       const [envLocal, setEnvLocal] = useState(null);
       const [envSyncState, setEnvSyncState] = useState(null);
@@ -1459,6 +1268,7 @@ window.__ModuleLoader__.load({
         setGithubSync(data.githubSync || null);
         setLegacyVault(data.legacyVault || { available: false });
         setSshHosts(Array.isArray(data.sshHosts) ? data.sshHosts : []);
+        setSshKeys(Array.isArray(data.sshKeys) ? data.sshKeys : []);
         setAccounts(Array.isArray(data.accounts) ? data.accounts : []);
         setAudit(Array.isArray(data.audit) ? data.audit : []);
 
@@ -1596,6 +1406,7 @@ window.__ModuleLoader__.load({
             password: sshModal.password,
             privateKey: sshModal.privateKey,
             keyPath: sshModal.keyPath,
+            captureKeyFromPath: Boolean(sshModal.captureKeyFromPath && !sshModal.privateKey && sshModal.keyPath),
             passphrase: sshModal.passphrase,
             sudoPassword: sshModal.sudoPassword,
             useAgent: sshModal.useAgent,
@@ -1695,7 +1506,13 @@ window.__ModuleLoader__.load({
         try {
           const res = await apiFetch('/ssh/import-config');
           const candidates = (res.candidates || []).map((c) => ({ ...c, selected: true }));
-          setImportModal({ configPath: res.configPath, exists: res.exists, candidates });
+          setImportModal({
+            configPath: res.configPath,
+            exists: res.exists,
+            candidates,
+            importKeyContent: true,
+            backupKeysToKeyring: true,
+          });
         } catch (err) {
           notify('err', err.message);
         } finally {
@@ -1714,13 +1531,168 @@ window.__ModuleLoader__.load({
         try {
           const res = await apiFetch('/ssh/import-config', {
             method: 'POST',
-            body: JSON.stringify({ items: selected }),
+            body: JSON.stringify({
+              items: selected,
+              importKeyContent: Boolean(importModal.importKeyContent),
+              backupKeysToKeyring: Boolean(importModal.backupKeysToKeyring),
+            }),
           });
           setImportModal(null);
-          reportWriteSync(`已导入 ${(res.imported || []).length} 台 SSH 主机`, res.sync);
+          const keyCnt = (res.backedUpKeys || []).length;
+          const msg = keyCnt > 0
+            ? `已导入 ${(res.imported || []).length} 台 SSH 主机，并加密备份 ${keyCnt} 把私钥`
+            : `已导入 ${(res.imported || []).length} 台 SSH 主机`;
+          reportWriteSync(msg, res.sync);
           await loadOverview({ silent: true });
         } catch (err) {
           notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const captureHostLocalKey = async (item) => {
+        setBusy(true);
+        try {
+          const res = await apiFetch(`/ssh/${item.id}/capture-local-key`, { method: 'POST', body: '{}' });
+          reportWriteSync(`已将「${item.name}」的本机私钥加密入库`, res.sync);
+          await loadOverview({ silent: true });
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const openDiscoverLocalKeys = async () => {
+        setBusy(true);
+        try {
+          const res = await apiFetch('/ssh-keys/discover');
+          const keys = (res.keys || []).map((k) => ({
+            ...k,
+            selected: !k.alreadyBackedUp,
+            customName: '',
+            passphrase: '',
+          }));
+          setDiscoverKeysModal({ sshDir: res.sshDir, exists: res.exists, keys });
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const confirmImportLocalKeys = async () => {
+        if (!discoverKeysModal) return;
+        const selected = discoverKeysModal.keys.filter((k) => k.selected);
+        if (selected.length === 0) {
+          notify('err', '请至少勾选一把本机 SSH 私钥');
+          return;
+        }
+        setBusy(true);
+        try {
+          const res = await apiFetch('/ssh-keys/import-local', {
+            method: 'POST',
+            body: JSON.stringify({
+              items: selected.map((k) => ({
+                filename: k.filename,
+                name: k.customName.trim() || undefined,
+                passphrase: k.passphrase || undefined,
+              })),
+            }),
+          });
+          setDiscoverKeysModal(null);
+          reportWriteSync(`已强加密备份 ${(res.imported || []).length} 把本机 SSH 私钥`, res.sync);
+          await loadOverview({ silent: true });
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const saveSshKey = async (e) => {
+        e.preventDefault();
+        if (!sshKeyModal) return;
+        setBusy(true);
+        try {
+          const payload = {
+            name: sshKeyModal.name,
+            filename: sshKeyModal.filename,
+            privateKey: sshKeyModal.privateKey,
+            publicKey: sshKeyModal.publicKey,
+            passphrase: sshKeyModal.passphrase,
+            tags: sshKeyModal.tags,
+            note: sshKeyModal.note,
+            clearPassphrase: sshKeyModal.clearPassphrase,
+            clearPublicKey: sshKeyModal.clearPublicKey,
+          };
+          const res = sshKeyModal.id
+            ? await apiFetch(`/ssh-keys/${sshKeyModal.id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+            : await apiFetch('/ssh-keys', { method: 'POST', body: JSON.stringify(payload) });
+          setSshKeyModal(null);
+          reportWriteSync(sshKeyModal.id ? '已更新 SSH 私钥备份' : '已添加 SSH 私钥备份', res.sync);
+          await loadOverview({ silent: true });
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const deleteSshKey = async (item) => {
+        if (!window.confirm(`确认删除 SSH 私钥备份「${item.name} (${item.filename})」？（不会删除本机 ~/.ssh/ 文件）`)) return;
+        setBusy(true);
+        try {
+          const res = await apiFetch(`/ssh-keys/${item.id}`, { method: 'DELETE' });
+          reportWriteSync(`已删除私钥备份「${item.name}」`, res.sync);
+          await loadOverview({ silent: true });
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const openRestoreKeyModal = (kind, item) => {
+        const defaultName = kind === 'sshKey'
+          ? (item.filename || 'id_ed25519')
+          : ((item.keyPath ? String(item.keyPath).split(/[\\/]/).pop() : '') || `id_${String(item.name || 'host').replace(/[^A-Za-z0-9._-]/g, '_')}`);
+        setRestoreKeyModal({
+          kind,
+          id: item.id,
+          title: item.name,
+          filename: defaultName,
+          writePublicKey: true,
+          mode: 'safe',
+          conflictMsg: '',
+        });
+      };
+
+      const confirmRestoreKey = async (overrideMode = '') => {
+        if (!restoreKeyModal) return;
+        setBusy(true);
+        try {
+          const endpoint = restoreKeyModal.kind === 'sshKey'
+            ? `/ssh-keys/${restoreKeyModal.id}/restore`
+            : `/ssh/${restoreKeyModal.id}/restore-key`;
+          const res = await apiFetch(endpoint, {
+            method: 'POST',
+            body: JSON.stringify({
+              filename: restoreKeyModal.filename.trim(),
+              mode: overrideMode || restoreKeyModal.mode || 'safe',
+              writePublicKey: Boolean(restoreKeyModal.writePublicKey),
+            }),
+          });
+          setRestoreKeyModal(null);
+          notify('ok', res.result?.message || `已安全恢复私钥至 ~/.ssh/${restoreKeyModal.filename}`);
+          await loadOverview({ silent: true });
+        } catch (err) {
+          if (err.code === 'AUTH_KEY_EXISTS') {
+            setRestoreKeyModal((m) => (m ? { ...m, conflictMsg: err.message } : null));
+          } else {
+            notify('err', err.message);
+          }
         } finally {
           setBusy(false);
         }
@@ -2055,6 +2027,7 @@ window.__ModuleLoader__.load({
       };
 
       const handlePreviewRestore = async () => {
+        setEnvSubtab('restore');
         setBusy(true);
         try {
           const data = await apiFetch('/env/preview-restore', { method: 'POST', body: '{}' });
@@ -2197,33 +2170,20 @@ window.__ModuleLoader__.load({
           r.error ? `错误详情: ${r.error}` : null,
         ].filter(Boolean);
 
-        return h(
-          'div',
-          { className: 'au-term' },
-          h(
-            'div',
-            { className: 'au-term-bar' },
-            h(
-              'span',
-              { className: 'au-term-dots' },
-              h('span', { className: 'au-term-dot-r' }),
-              h('span', { className: 'au-term-dot-y' }),
-              h('span', { className: 'au-term-dot-g' }),
-              h('span', null, probeLog.title),
-            ),
-            h('button', { type: 'button', className: 'au-btn au-btn-xs', onClick: () => setProbeLog(null) }, '收起'),
-          ),
-          h('pre', { className: 'au-term-body' }, lines.join('\n')),
-        );
+        return h(TerminalBox, {
+          title: probeLog.title,
+          content: lines.join('\n'),
+          actions: h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => setProbeLog(null) }, '收起'),
+        });
       };
 
       const renderPausedCard = () => h(
         'div',
-        { className: 'au-gate-card' },
+        { className: 'au-card au-stack au-gate-card' },
         h(
           'div',
           { className: 'au-brand-box' },
-          h('div', { className: 'au-logo' }, h(ShieldSvg, { size: 22 })),
+          h('div', { className: 'au-logo' }, h(ShieldSvg, { size: 18 })),
           h(
             'div',
             null,
@@ -2243,8 +2203,7 @@ window.__ModuleLoader__.load({
         const gh = githubSync || {};
         return h(
           'div',
-          { className: 'au-list' },
-          // Status overview card
+          { className: 'au-stack' },
           h(
             'div',
             { className: `au-banner ${gh.ready ? 'au-banner-ok' : 'au-banner-warn'}` },
@@ -2253,21 +2212,21 @@ window.__ModuleLoader__.load({
               { className: 'au-banner-text' },
               h(
                 'div',
-                { className: 'au-item-title-row' },
+                { className: 'au-row' },
                 h('span', { className: 'au-banner-title' }, gh.ready ? `已绑定 GitHub 私有仓库：${gh.repoUrl}` : '尚未完成 GitHub 私有仓库绑定'),
-                gh.repoPrivateVerified ? h('span', { className: 'au-pill au-pill-ok' }, 'Private 私库已校验') : null,
-                gh.githubLogin ? h('span', { className: 'au-pill au-pill-brand' }, `@${gh.githubLogin}`) : null,
-                gh.tokenPreview ? h('span', { className: 'au-pill' }, `Token: ${gh.tokenPreview}`) : null,
+                gh.repoPrivateVerified ? h('span', { className: 'au-badge au-badge-ok' }, 'Private 私库已校验') : null,
+                gh.githubLogin ? h('span', { className: 'au-badge au-badge-info' }, `@${gh.githubLogin}`) : null,
+                gh.tokenPreview ? h('span', { className: 'au-badge au-badge-subtle' }, `Token: ${gh.tokenPreview}`) : null,
               ),
               h(
                 'div',
                 { className: 'au-sub' },
                 gh.ready
                   ? `分支 ${gh.branch} · 文件 ${gh.filePath} · 本地 rev ${gh.localRevision} / 远端 rev ${gh.remoteRevision} · 最近同步：${formatTime(gh.lastSyncAt)}${gh.lastCommitSha ? ` (${gh.lastCommitSha.slice(0, 7)})` : ''}`
-                  : '参考 Magpie 同步方案：填写私有仓库地址（github://owner/repo）、GitHub Token 授权和强加密口令，所有账号与密码仅以 AES-256-GCM 密文存入私库。',
+                  : '填写私有仓库地址（github://owner/repo）、GitHub Token 授权和强加密口令，所有账号与密码仅以 AES-256-GCM 密文存入私库。',
               ),
               gh.lastSyncError
-                ? h('div', { className: 'au-mono' }, `上次同步错误：${gh.lastSyncError}`)
+                ? h('div', { className: 'au-mono au-xs au-break' }, `上次同步错误：${gh.lastSyncError}`)
                 : null,
             ),
             gh.ready
@@ -2281,7 +2240,6 @@ window.__ModuleLoader__.load({
               : null,
           ),
 
-          // Conflict resolution banner
           syncConflict
             ? h(
                 'div',
@@ -2290,7 +2248,7 @@ window.__ModuleLoader__.load({
                   'div',
                   { className: 'au-banner-text' },
                   h('div', { className: 'au-banner-title' }, '检测到 GitHub 远端私有仓库有并发更新（SHA 冲突）'),
-                  h('div', { className: 'au-sub' }, '其他设备已推送了更新的加密凭据库。请选择处理方式：推荐「智能合并」自动按条目最新更新时间合并并重新加密推送。'),
+                  h('div', { className: 'au-sub' }, '其他设备已推送了更新的加密凭据库。推荐「智能合并」自动按条目最新更新时间合并并重新加密推送。'),
                 ),
                 h(
                   'div',
@@ -2302,30 +2260,29 @@ window.__ModuleLoader__.load({
               )
             : null,
 
-          // Magpie-style GitHub & Token Configuration Card
           h(
             'div',
-            { className: 'au-card' },
+            { className: 'au-card au-stack' },
             h(
               'div',
               { className: 'au-card-head' },
               h('h3', { className: 'au-card-title' }, 'GitHub 私有仓库与 Token 授权（Magpie 风格）'),
-              h('span', { className: 'au-pill au-pill-purple' }, gh.cipherInfo || 'scrypt (N=65536) + HKDF-SHA256 + AES-256-GCM'),
+              h('span', { className: 'au-badge au-badge-purple' }, gh.cipherInfo || 'scrypt (N=65536) + HKDF-SHA256 + AES-256-GCM'),
             ),
             h(
               'div',
-              { className: 'au-form-grid' },
+              { className: 'au-grid-2' },
               h(
                 'div',
                 { className: 'au-field au-field-full' },
                 h(
-                  'label',
-                  { className: 'au-label' },
-                  h('span', null, 'GitHub 私有仓库地址 *'),
-                  h('span', { className: 'au-pill' }, '支持 github://owner/repo · owner/repo · HTTPS URL'),
+                  'div',
+                  { className: 'au-label-row' },
+                  h('label', { className: 'au-label' }, 'GitHub 私有仓库地址 *'),
+                  h('span', { className: 'au-badge au-badge-subtle' }, '支持 github://owner/repo · owner/repo · HTTPS URL'),
                 ),
                 h('input', {
-                  className: 'au-input',
+                  className: 'au-input au-mono',
                   placeholder: 'github://your-github-name/dsh-auth-vault',
                   value: ghForm.repoUrl,
                   onChange: (e) => setGhForm((f) => ({ ...f, repoUrl: e.target.value })),
@@ -2335,16 +2292,16 @@ window.__ModuleLoader__.load({
                 'div',
                 { className: 'au-field au-field-full' },
                 h(
-                  'label',
-                  { className: 'au-label' },
-                  h('span', null, gh.hasToken ? `GitHub Token 授权（已保存 ${gh.tokenPreview || '••••'}，留空保持不变）` : 'GitHub Personal Access Token (PAT) *'),
+                  'div',
+                  { className: 'au-label-row' },
+                  h('label', { className: 'au-label' }, gh.hasToken ? `GitHub Token 授权（已保存 ${gh.tokenPreview || '••••'}，留空保持不变）` : 'GitHub Personal Access Token (PAT) *'),
                   gh.hasToken
                     ? h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: ghForm.clearToken, onChange: (e) => setGhForm((f) => ({ ...f, clearToken: e.target.checked })) }), '清除已存 Token')
                     : null,
                 ),
                 h('input', {
                   type: 'password',
-                  className: 'au-input',
+                  className: 'au-input au-mono',
                   autoComplete: 'off',
                   placeholder: gh.hasToken ? '留空沿用当前已授权 Token，或粘贴新 Token 替换' : 'github_pat_... 或 ghp_...',
                   value: ghForm.token,
@@ -2353,8 +2310,8 @@ window.__ModuleLoader__.load({
                 h(
                   'div',
                   { className: 'au-link-row' },
-                  h('span', { className: 'au-sub' }, '最小权限建议：Fine-grained PAT 仅授权目标私库 Contents: Read & Write（或 Classic PAT 勾选 repo）'),
-                  h('a', { className: 'au-link', href: FINE_GRAINED_PAT_URL, target: '_blank', rel: 'noreferrer' }, '打开 GitHub 创建 Fine-grained Token ↗'),
+                  h('span', { className: 'au-xs au-muted' }, '最小权限建议：Fine-grained PAT 仅授权目标私库 Contents: Read & Write（或 Classic PAT 勾选 repo）'),
+                  h('a', { className: 'au-link', href: FINE_GRAINED_PAT_URL, target: '_blank', rel: 'noreferrer' }, '创建 Fine-grained Token ↗'),
                   h('a', { className: 'au-link', href: CLASSIC_PAT_URL, target: '_blank', rel: 'noreferrer' }, '创建 Classic Token (repo) ↗'),
                 ),
               ),
@@ -2362,9 +2319,9 @@ window.__ModuleLoader__.load({
                 'div',
                 { className: 'au-field au-field-full' },
                 h(
-                  'label',
-                  { className: 'au-label' },
-                  h('span', null, gh.hasPassphrase
+                  'div',
+                  { className: 'au-label-row' },
+                  h('label', { className: 'au-label' }, gh.hasPassphrase
                     ? (gh.passphraseMode === 'user' ? '仓库强加密口令（已设置自定义口令，留空保持不变）' : '仓库强加密口令（当前使用自动生成口令，建议自定义或随机生成并备份）')
                     : '仓库强加密口令（Passphrase，至少 8 位）*'),
                   h(
@@ -2387,70 +2344,69 @@ window.__ModuleLoader__.load({
                   value: ghForm.passphrase,
                   onChange: (e) => setGhForm((f) => ({ ...f, passphrase: e.target.value })),
                 }),
-                h('div', { className: 'au-sub' }, '所有 SSH 密码、私钥和通用账号在离开本机前均用此口令进行 scrypt + AES-256-GCM 强加密；GitHub 私库中只存密文。口令本身经 AES-256-GCM 封装保存在本机（0600），本机无需重复输入。'),
+                h('div', { className: 'au-xs au-muted' }, '所有凭据在离开本机前均用此口令进行 scrypt + AES-256-GCM 强加密；GitHub 私库只存密文。口令经本机加密封装保存（0600），无需重复输入。'),
               ),
             ),
 
             h(
               'div',
-              { className: 'au-pills-row' },
+              { className: 'au-grid-2' },
               h(
-                'label',
-                { className: 'au-check-row' },
-                h('input', {
-                  type: 'checkbox',
+                'div',
+                { className: 'au-subcard au-row au-between' },
+                h('span', { className: 'au-xs' }, '修改 SSH / 账号后自动加密推送至私库'),
+                h(Switch, {
                   checked: ghForm.autoSyncOnWrite,
-                  onChange: (e) => setGhForm((f) => ({ ...f, autoSyncOnWrite: e.target.checked })),
+                  onChange: (v) => setGhForm((f) => ({ ...f, autoSyncOnWrite: v })),
+                  label: '修改后自动加密推送',
                 }),
-                '修改 SSH / 账号后自动强加密推送至 GitHub 私有仓库',
               ),
               h(
-                'label',
-                { className: 'au-check-row' },
-                h('input', {
-                  type: 'checkbox',
+                'div',
+                { className: 'au-subcard au-row au-between' },
+                h('span', { className: 'au-xs' }, '进入面板时自动检查并拉取远端更新'),
+                h(Switch, {
                   checked: ghForm.autoPullOnOpen,
-                  onChange: (e) => setGhForm((f) => ({ ...f, autoPullOnOpen: e.target.checked })),
+                  onChange: (v) => setGhForm((f) => ({ ...f, autoPullOnOpen: v })),
+                  label: '进入面板时自动拉取',
                 }),
-                '进入面板时自动检查并拉取远端更新',
               ),
             ),
 
             h(
               'details',
               { className: 'au-details' },
-              h('summary', { className: 'au-details-summary' }, '高级选项（分支、密文路径、代理、自建 GitHub Enterprise API）'),
+              h('summary', { className: 'au-details-summary' }, '高级选项（分支、密文路径、代理与直连控制、自建 Enterprise API）'),
               h(
                 'div',
-                { className: 'au-form-grid au-details-body' },
+                { className: 'au-grid-2 au-details-body' },
                 h(
                   'div',
                   { className: 'au-field' },
                   h('label', { className: 'au-label' }, '分支名 (Branch)'),
-                  h('input', { className: 'au-input', placeholder: 'main', value: ghForm.branch, onChange: (e) => setGhForm((f) => ({ ...f, branch: e.target.value })) }),
+                  h('input', { className: 'au-input au-mono', placeholder: 'main', value: ghForm.branch, onChange: (e) => setGhForm((f) => ({ ...f, branch: e.target.value })) }),
                 ),
                 h(
                   'div',
                   { className: 'au-field' },
                   h('label', { className: 'au-label' }, '密文文件路径'),
-                  h('input', { className: 'au-input', placeholder: 'vault.enc.json', value: ghForm.filePath, onChange: (e) => setGhForm((f) => ({ ...f, filePath: e.target.value })) }),
+                  h('input', { className: 'au-input au-mono', placeholder: 'vault.enc.json', value: ghForm.filePath, onChange: (e) => setGhForm((f) => ({ ...f, filePath: e.target.value })) }),
                 ),
                 h(
                   'div',
                   { className: 'au-field' },
-                  h('label', { className: 'au-label' }, 'HTTP / SOCKS5 代理（留空自动继承环境变量，TLS 异常自动降级直连；填 direct 强制直连）'),
-                  h('input', { className: 'au-input', placeholder: '留空自动 / direct / http://127.0.0.1:7890 / socks5://127.0.0.1:1080', value: ghForm.proxy, onChange: (e) => setGhForm((f) => ({ ...f, proxy: e.target.value })) }),
+                  h('label', { className: 'au-label' }, '代理地址（留空自动并支持 TLS 异常降级直连；填 direct 强制直连）'),
+                  h('input', { className: 'au-input au-mono', placeholder: '留空自动 / direct / http://127.0.0.1:7890 / socks5://127.0.0.1:1080', value: ghForm.proxy, onChange: (e) => setGhForm((f) => ({ ...f, proxy: e.target.value })) }),
                 ),
                 h(
                   'div',
                   { className: 'au-field' },
                   h('label', { className: 'au-label' }, 'GitHub API Base URL'),
-                  h('input', { className: 'au-input', placeholder: 'https://api.github.com', value: ghForm.apiBaseUrl, onChange: (e) => setGhForm((f) => ({ ...f, apiBaseUrl: e.target.value })) }),
+                  h('input', { className: 'au-input au-mono', placeholder: 'https://api.github.com', value: ghForm.apiBaseUrl, onChange: (e) => setGhForm((f) => ({ ...f, apiBaseUrl: e.target.value })) }),
                 ),
               ),
             ),
 
-            // Diagnostic result terminal/card
             ghTestResult
               ? h(
                   'div',
@@ -2462,13 +2418,13 @@ window.__ModuleLoader__.load({
                     ghTestResult.message ? h('div', { className: 'au-sub' }, ghTestResult.message) : null,
                     h(
                       'div',
-                      { className: 'au-pills-row' },
-                      ghTestResult.githubLogin ? h('span', { className: 'au-pill au-pill-brand' }, `GitHub: @${ghTestResult.githubLogin}`) : null,
-                      ghTestResult.tokenType ? h('span', { className: 'au-pill' }, `Token 类型: ${ghTestResult.tokenType}`) : null,
-                      ghTestResult.isPrivate === true ? h('span', { className: 'au-pill au-pill-ok' }, '仓库可见性: Private 私库') : null,
-                      ghTestResult.isPrivate === false ? h('span', { className: 'au-pill au-pill-err' }, '仓库可见性: Public 公开库（已拦截）') : null,
-                      ghTestResult.repoExists === false ? h('span', { className: 'au-pill au-pill-warn' }, '仓库尚未创建') : null,
-                      ghTestResult.remoteFileExists ? h('span', { className: 'au-pill au-pill-purple' }, `远端已有密文 (v${ghTestResult.remoteHeader?.version || '?'} · rev ${ghTestResult.remoteHeader?.revision ?? '?'})`) : null,
+                      { className: 'au-row' },
+                      ghTestResult.githubLogin ? h('span', { className: 'au-badge au-badge-info' }, `GitHub: @${ghTestResult.githubLogin}`) : null,
+                      ghTestResult.tokenType ? h('span', { className: 'au-badge au-badge-subtle' }, `Token: ${ghTestResult.tokenType}`) : null,
+                      ghTestResult.isPrivate === true ? h('span', { className: 'au-badge au-badge-ok' }, 'Private 私库') : null,
+                      ghTestResult.isPrivate === false ? h('span', { className: 'au-badge au-badge-err' }, 'Public 公开库（已拦截）') : null,
+                      ghTestResult.repoExists === false ? h('span', { className: 'au-badge au-badge-warn' }, '仓库尚未创建') : null,
+                      ghTestResult.remoteFileExists ? h('span', { className: 'au-badge au-badge-purple' }, `远端已有密文 (v${ghTestResult.remoteHeader?.version || '?'} · rev ${ghTestResult.remoteHeader?.revision ?? '?'})`) : null,
                     ),
                   ),
                   ghTestResult.canCreateRepo
@@ -2483,93 +2439,189 @@ window.__ModuleLoader__.load({
               h('button', { type: 'button', className: 'au-btn', disabled: busy || !ghForm.repoUrl, onClick: handleTestGitHub }, '检测私库与 Token 权限'),
               h('button', { type: 'button', className: 'au-btn', disabled: busy || !ghForm.repoUrl, onClick: handleCreatePrivateRepo }, '一键创建私有仓库'),
               h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => handleSaveGitHubConfig('') }, '仅保存配置'),
-              h('button', { type: 'button', className: 'au-btn', disabled: busy || !ghForm.repoUrl, onClick: () => handleSaveGitHubConfig('pull') }, '保存并从私库拉取解密'),
-              h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy || !ghForm.repoUrl, onClick: () => handleSaveGitHubConfig('sync') }, busy ? '处理中...' : '保存并加密同步到私库'),
+              h('button', { type: 'button', className: 'au-btn', disabled: busy || !ghForm.repoUrl, onClick: () => handleSaveGitHubConfig('pull') }, '保存并拉取解密'),
+              h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy || !ghForm.repoUrl, onClick: () => handleSaveGitHubConfig('sync') }, busy ? '处理中...' : '保存并加密同步'),
             ),
           ),
         );
       };
 
-      const renderSshTab = () => h(
-        'div',
-        { className: 'au-card' },
-        h(
+      const renderSshTab = () => {
+        const keyNeedle = sshKeyQuery.trim().toLowerCase();
+        const filteredKeys = !keyNeedle
+          ? sshKeys
+          : sshKeys.filter((k) => [k.name, k.filename, k.keyType, k.fingerprint, k.sourceHost, k.note, ...(k.tags || [])].join(' ').toLowerCase().includes(keyNeedle));
+
+        return h(
           'div',
-          { className: 'au-toolbar' },
+          { className: 'au-card au-stack' },
           h(
             'div',
-            { className: 'au-filter-group' },
-            h('input', {
-              type: 'search',
-              className: 'au-input au-search',
-              placeholder: '搜索名称 / IP / 用户 / 标签...',
-              value: sshQuery,
-              onChange: (e) => setSshQuery(e.target.value),
-            }),
+            { className: 'au-subtabs' },
+            h('button', { type: 'button', className: `au-subtab${sshSubtab === 'hosts' ? ' is-active' : ''}`, onClick: () => setSshSubtab('hosts') }, `SSH 主机 (${sshHosts.length})`),
+            h('button', { type: 'button', className: `au-subtab${sshSubtab === 'keys' ? ' is-active' : ''}`, onClick: () => setSshSubtab('keys') }, `SSH 私钥备份 (${sshKeys.length})`),
           ),
-          h(
-            'div',
-            { className: 'au-actions' },
-            h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: openImportSshConfig }, '从 ~/.ssh/config 导入'),
-            h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy, onClick: () => setSshModal(emptySshForm()) }, '+ 新增 SSH 主机'),
-          ),
-        ),
-        renderProbeTerminal(),
-        filteredSsh.length === 0
-          ? h('div', { className: 'au-empty' }, '暂无 SSH 云服务器记录。点击「新增 SSH 主机」、从本地 ~/.ssh/config 导入，或从 GitHub 私有仓库拉取已同步的加密凭据。')
-          : h(
-              'div',
-              { className: 'au-list' },
-              filteredSsh.map((item) => h(
+
+          sshSubtab === 'hosts'
+            ? h(
                 'div',
-                { key: item.id, className: 'au-item' },
+                { className: 'au-stack' },
                 h(
                   'div',
-                  { className: 'au-item-main' },
+                  { className: 'au-toolbar' },
                   h(
                     'div',
-                    { className: 'au-item-title-row' },
-                    h('span', { className: 'au-item-name' }, item.name),
-                    item.isDefault ? h('span', { className: 'au-pill au-pill-brand' }, '默认') : null,
-                    item.lastTestOk === true
-                      ? h('span', { className: 'au-pill au-pill-ok' }, '连通正常')
-                      : (item.lastTestOk === false ? h('span', { className: 'au-pill au-pill-err' }, '上次测试失败') : null),
+                    { className: 'au-filter-group' },
+                    h('input', {
+                      type: 'search',
+                      className: 'au-input au-search',
+                      placeholder: '搜索名称 / IP / 用户 / 标签...',
+                      value: sshQuery,
+                      onChange: (e) => setSshQuery(e.target.value),
+                    }),
                   ),
-                  h('div', { className: 'au-mono' }, `${item.user}@${item.host}:${item.port}`),
                   h(
                     'div',
-                    { className: 'au-pills-row' },
-                    item.hasPrivateKey ? h('span', { className: 'au-pill au-pill-purple' }, '托管私钥') : null,
-                    item.hasKeyPath ? h('span', { className: 'au-pill' }, `密钥路径: ${item.keyPath}`) : null,
-                    item.hasPassword ? h('span', { className: 'au-pill' }, 'SSH 密码') : null,
-                    item.hasSudoPassword ? h('span', { className: 'au-pill' }, 'Sudo 密码') : null,
-                    item.useAgent ? h('span', { className: 'au-pill' }, 'SSH Agent') : null,
-                    ...(item.tags || []).map((t) => h('span', { key: t, className: 'au-pill' }, `#${t}`)),
-                    item.allowedConsumers?.length > 0
-                      ? h('span', { className: 'au-pill au-pill-warn' }, `仅限: ${item.allowedConsumers.join(', ')}`)
-                      : h('span', { className: 'au-pill' }, '所有插件可选'),
+                    { className: 'au-actions' },
+                    h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: openImportSshConfig }, '从 ~/.ssh/config 导入'),
+                    h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy, onClick: () => setSshModal(emptySshForm()) }, '+ 新增 SSH 主机'),
                   ),
-                  item.lastTestSummary || item.note
-                    ? h('div', { className: 'au-sub' }, [item.lastTestSummary, item.note].filter(Boolean).join(' · '))
-                    : null,
+                ),
+                renderProbeTerminal(),
+                filteredSsh.length === 0
+                  ? h('div', { className: 'au-empty' }, '暂无 SSH 云服务器记录。点击「新增 SSH 主机」、从本地 ~/.ssh/config（含 config.d/*.conf）导入，或从 GitHub 私有仓库拉取已同步的加密凭据。')
+                  : h(
+                      'div',
+                      { className: 'au-stack' },
+                      filteredSsh.map((item) => h(
+                        'div',
+                        { key: item.id, className: 'au-item' },
+                        h(
+                          'div',
+                          { className: 'au-item-main' },
+                          h(
+                            'div',
+                            { className: 'au-row' },
+                            h('span', { className: 'au-strong' }, item.name),
+                            item.isDefault ? h('span', { className: 'au-badge au-badge-info' }, '默认') : null,
+                            item.lastTestOk === true
+                              ? h('span', { className: 'au-badge au-badge-ok' }, h('span', { className: 'au-dot-sm is-ok' }), '连通正常')
+                              : (item.lastTestOk === false ? h('span', { className: 'au-badge au-badge-err' }, h('span', { className: 'au-dot-sm is-err' }), '上次测试失败') : null),
+                          ),
+                          h('div', { className: 'au-mono au-xs au-muted au-break' }, `${item.user}@${item.host}:${item.port}`),
+                          h(
+                            'div',
+                            { className: 'au-chips' },
+                            item.hasPrivateKey ? h('span', { className: 'au-badge au-badge-purple' }, '托管私钥（云同步）') : null,
+                            item.hasKeyPath ? h('span', { className: 'au-chip' }, `密钥: ${item.keyPath}`) : null,
+                            item.hasPassword ? h('span', { className: 'au-chip' }, 'SSH 密码') : null,
+                            item.hasSudoPassword ? h('span', { className: 'au-chip' }, 'Sudo 密码') : null,
+                            item.useAgent ? h('span', { className: 'au-chip' }, 'SSH Agent') : null,
+                            ...(item.tags || []).map((t) => h('span', { key: t, className: 'au-chip' }, `#${t}`)),
+                            item.allowedConsumers?.length > 0
+                              ? h('span', { className: 'au-badge au-badge-warn' }, `仅限: ${item.allowedConsumers.join(', ')}`)
+                              : h('span', { className: 'au-badge au-badge-subtle' }, '所有插件可选'),
+                          ),
+                          item.lastTestSummary || item.note
+                            ? h('div', { className: 'au-xs au-muted' }, [item.lastTestSummary, item.note].filter(Boolean).join(' · '))
+                            : null,
+                        ),
+                        h(
+                          'div',
+                          { className: 'au-item-ops' },
+                          h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => testSavedSsh(item) }, '测试连通'),
+                          item.hasKeyPath && !item.hasPrivateKey
+                            ? h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => captureHostLocalKey(item) }, '读入本机私钥')
+                            : null,
+                          item.hasPrivateKey
+                            ? h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => openRestoreKeyModal('sshHost', item) }, '恢复到 ~/.ssh')
+                            : null,
+                          !item.isDefault
+                            ? h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => setDefaultSsh(item) }, '设为默认')
+                            : null,
+                          h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => setSshModal(emptySshForm(item)) }, '编辑'),
+                          h('button', { type: 'button', className: 'au-btn au-btn-xs au-btn-danger', disabled: busy, onClick: () => deleteSsh(item) }, '删除'),
+                        ),
+                      )),
+                    ),
+              )
+            : h(
+                'div',
+                { className: 'au-stack' },
+                h(
+                  'div',
+                  { className: 'au-subcard au-xs au-muted' },
+                  '直接扫描本机 ~/.ssh/ 私钥文件并在 Host 侧完成 AES-256-GCM 强加密同步至 GitHub 私有仓库（浏览器永不接触私钥明文）。换新电脑或应急恢复时可一键落盘到 ~/.ssh/（严格 0600 权限，防误覆盖）。',
                 ),
                 h(
                   'div',
-                  { className: 'au-item-ops' },
-                  h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => testSavedSsh(item) }, '测试连通'),
-                  !item.isDefault
-                    ? h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => setDefaultSsh(item) }, '设为默认')
-                    : null,
-                  h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => setSshModal(emptySshForm(item)) }, '编辑'),
-                  h('button', { type: 'button', className: 'au-btn au-btn-xs au-btn-danger', disabled: busy, onClick: () => deleteSsh(item) }, '删除'),
+                  { className: 'au-toolbar' },
+                  h(
+                    'div',
+                    { className: 'au-filter-group' },
+                    h('input', {
+                      type: 'search',
+                      className: 'au-input au-search',
+                      placeholder: '搜索密钥名 / 文件名 / 指纹 / 来源主机...',
+                      value: sshKeyQuery,
+                      onChange: (e) => setSshKeyQuery(e.target.value),
+                    }),
+                  ),
+                  h(
+                    'div',
+                    { className: 'au-actions' },
+                    h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy, onClick: openDiscoverLocalKeys }, '扫描本机 ~/.ssh/ 备份'),
+                    h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => setSshKeyModal(emptySshKeyForm()) }, '+ 手动录入私钥'),
+                  ),
                 ),
-              )),
-            ),
-      );
+                filteredKeys.length === 0
+                  ? h('div', { className: 'au-empty' }, '暂无已加密备份的 SSH 私钥。点击「扫描本机 ~/.ssh/ 备份」即可一键把常用私钥加密存入私有仓库，换机时随时一键恢复。')
+                  : h(
+                      'div',
+                      { className: 'au-stack' },
+                      filteredKeys.map((k) => h(
+                        'div',
+                        { key: k.id, className: 'au-item' },
+                        h(
+                          'div',
+                          { className: 'au-item-main' },
+                          h(
+                            'div',
+                            { className: 'au-row' },
+                            h('span', { className: 'au-strong' }, k.name),
+                            h('span', { className: 'au-badge au-badge-purple au-mono' }, `~/.ssh/${k.filename}`),
+                            k.keyType ? h('span', { className: 'au-badge au-badge-info' }, k.bits ? `${k.keyType} ${k.bits}` : k.keyType) : null,
+                            k.encrypted
+                              ? h('span', { className: 'au-badge au-badge-ok' }, k.hasPassphrase ? '带口令（已存）' : '带口令')
+                              : h('span', { className: 'au-badge au-badge-subtle' }, '无口令'),
+                          ),
+                          k.fingerprint ? h('div', { className: 'au-mono au-xs au-muted au-break' }, `指纹: ${k.fingerprint}`) : null,
+                          h(
+                            'div',
+                            { className: 'au-chips' },
+                            k.sourceHost ? h('span', { className: 'au-chip' }, `来源: ${k.sourceHost}`) : null,
+                            k.hasPublicKey ? h('span', { className: 'au-chip' }, '含 .pub 公钥') : null,
+                            ...(k.tags || []).map((t) => h('span', { key: t, className: 'au-chip' }, `#${t}`)),
+                          ),
+                          k.note ? h('div', { className: 'au-xs au-muted' }, k.note) : null,
+                        ),
+                        h(
+                          'div',
+                          { className: 'au-item-ops' },
+                          h('button', { type: 'button', className: 'au-btn au-btn-primary au-btn-xs', disabled: busy, onClick: () => openRestoreKeyModal('sshKey', k) }, '恢复到 ~/.ssh/'),
+                          k.publicKey ? h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => copyText(k.publicKey, 'SSH 公钥') }, '复制公钥') : null,
+                          h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => setSshKeyModal(emptySshKeyForm(k)) }, '编辑'),
+                          h('button', { type: 'button', className: 'au-btn au-btn-xs au-btn-danger', disabled: busy, onClick: () => deleteSshKey(k) }, '删除'),
+                        ),
+                      )),
+                    ),
+              ),
+        );
+      };
 
       const renderAccountsTab = () => h(
         'div',
-        { className: 'au-card' },
+        { className: 'au-card au-stack' },
         h(
           'div',
           { className: 'au-toolbar' },
@@ -2601,14 +2653,14 @@ window.__ModuleLoader__.load({
         ),
         h(
           'div',
-          { className: 'au-hint' },
+          { className: 'au-subcard au-xs au-muted' },
           '跨插件匹配规则：消费插件会按自身登录所需字段（例如服务端地址 + 用户名 + 密码）自动筛选。所有账号与密码均强加密存储在 GitHub 私有仓库中，永不明文落盘或传给浏览器。',
         ),
         filteredAccounts.length === 0
           ? h('div', { className: 'au-empty' }, '暂无通用账号条目。可录入多个 RustDesk、FRP Hub 或通用服务端账号供插件随时切换登录。')
           : h(
               'div',
-              { className: 'au-list' },
+              { className: 'au-stack' },
               filteredAccounts.map((item) => h(
                 'div',
                 { key: item.id, className: 'au-item' },
@@ -2617,22 +2669,22 @@ window.__ModuleLoader__.load({
                   { className: 'au-item-main' },
                   h(
                     'div',
-                    { className: 'au-item-title-row' },
-                    h('span', { className: 'au-item-name' }, item.name),
-                    h('span', { className: 'au-pill au-pill-brand' }, item.service),
-                    item.isDefault ? h('span', { className: 'au-pill au-pill-ok' }, '默认') : null,
+                    { className: 'au-row' },
+                    h('span', { className: 'au-strong' }, item.name),
+                    h('span', { className: 'au-badge au-badge-info' }, item.service),
+                    item.isDefault ? h('span', { className: 'au-badge au-badge-ok' }, '默认') : null,
                   ),
-                  h('div', { className: 'au-mono' }, [item.username || '(无用户名)', item.endpoint || '(无服务端地址)'].join(' @ ')),
+                  h('div', { className: 'au-mono au-xs au-muted au-break' }, [item.username || '(无用户名)', item.endpoint || '(无服务端地址)'].join(' @ ')),
                   h(
                     'div',
-                    { className: 'au-pills-row' },
-                    (item.fieldsPresent || []).map((f) => h('span', { key: f, className: 'au-pill au-pill-purple' }, f)),
-                    ...(item.tags || []).map((t) => h('span', { key: t, className: 'au-pill' }, `#${t}`)),
+                    { className: 'au-chips' },
+                    (item.fieldsPresent || []).map((f) => h('span', { key: f, className: 'au-badge au-badge-purple' }, f)),
+                    ...(item.tags || []).map((t) => h('span', { key: t, className: 'au-chip' }, `#${t}`)),
                     item.allowedConsumers?.length > 0
-                      ? h('span', { className: 'au-pill au-pill-warn' }, `仅限: ${item.allowedConsumers.join(', ')}`)
-                      : h('span', { className: 'au-pill' }, '所有插件可选'),
+                      ? h('span', { className: 'au-badge au-badge-warn' }, `仅限: ${item.allowedConsumers.join(', ')}`)
+                      : h('span', { className: 'au-badge au-badge-subtle' }, '所有插件可选'),
                   ),
-                  item.note ? h('div', { className: 'au-sub' }, item.note) : null,
+                  item.note ? h('div', { className: 'au-xs au-muted' }, item.note) : null,
                 ),
                 h(
                   'div',
@@ -2661,15 +2713,13 @@ window.__ModuleLoader__.load({
         });
         const activeProfiles = sortedProfiles.filter((p) => (p.pluginsCount || 0) > 0);
         const builtinOnlyProfiles = sortedProfiles.filter((p) => (p.pluginsCount || 0) === 0);
-        const unportableEntries = sortedProfiles.flatMap((prof) =>
-          (prof.plugins || []).filter((pl) => !pl.portable).map((pl) => ({ prof, pl })),
-        );
         const localRefs = envLocal?.credentialRefs || [];
 
         const totalPlugins = profiles.reduce((s, p) => s + (p.pluginsCount || 0), 0);
         const totalPortable = profiles.reduce((s, p) => s + (p.portableCount || 0), 0);
         const totalLocalOnly = profiles.reduce((s, p) => s + (p.localOnlyCount || 0), 0);
         const totalPatches = profiles.filter((p) => p.hasCordisPatch).length;
+        const totalConfigFiles = (envLocal?.hasSettingsYaml ? 1 : 0) + totalPatches;
 
         const PROFILE_LABELS = {
           web: '网页版工作台',
@@ -2679,6 +2729,7 @@ window.__ModuleLoader__.load({
           cli: '命令行模式',
           default: '默认运行环境',
         };
+        const formatProfileShort = (name) => PROFILE_LABELS[name] || name;
         const formatProfileLabel = (name) => {
           const zh = PROFILE_LABELS[name];
           return zh ? `${zh} (${name})` : `运行环境 (${name})`;
@@ -2696,550 +2747,593 @@ window.__ModuleLoader__.load({
           if (st === 'absent') return '未包含';
           return st || '-';
         };
-
-        const renderStatusPill = (st) => {
-          if (st === 'install' || st === 'new') return h('span', { className: 'au-pill au-pill-brand' }, st === 'install' ? '待安装' : '新增');
-          if (st === 'update' || st === 'changed') return h('span', { className: 'au-pill au-pill-warn' }, st === 'update' ? '待更新' : '有变更');
-          if (st === 'installed' || st === 'same') return h('span', { className: 'au-pill au-pill-ok' }, st === 'installed' ? '已安装' : '与本机一致');
-          if (st === 'unportable') return h('span', { className: 'au-pill au-pill-err' }, '仅本地无远端');
-          return h('span', { className: 'au-pill' }, st || '-');
+        const shortRepoLabel = (gitUrl) => {
+          const m = String(gitUrl || '').match(/github\.com\/([^/]+\/[^/]+?)(?:\.git)?$/i);
+          return m ? m[1] : String(gitUrl || '');
         };
 
-        const renderPluginBadge = (pl) => {
-          if (!pl.portable) return h('span', { className: 'au-pill au-pill-err' }, '缺远端');
-          if (pl.kind === 'git') return h('span', { className: 'au-pill au-pill-purple' }, 'Git 同步');
-          if (pl.kind === 'npm') return h('span', { className: 'au-pill au-pill-ok' }, 'npm 安装');
-          return h('span', { className: 'au-pill au-pill-brand' }, '远端安装');
+        const renderDiffBadge = (st) => {
+          if (st === 'install' || st === 'new') return h('span', { className: 'au-badge au-badge-info' }, st === 'install' ? '待安装' : '新增');
+          if (st === 'update' || st === 'changed') return h('span', { className: 'au-badge au-badge-warn' }, st === 'update' ? '待更新' : '有变更');
+          if (st === 'installed' || st === 'same') return h('span', { className: 'au-badge au-badge-ok' }, st === 'installed' ? '已安装' : '与本机一致');
+          if (st === 'unportable') return h('span', { className: 'au-badge au-badge-err' }, '缺远端');
+          return h('span', { className: 'au-badge au-badge-subtle' }, st || '-');
         };
 
-        const formatPluginSourceDetail = (pl) => {
-          if (!pl.portable) return '需补充仓库地址';
-          if (pl.kind === 'git') {
-            const parts = [];
-            if (pl.commit) parts.push(`提交 ${pl.commit.slice(0, 7)}`);
-            if (pl.subdir) parts.push(`子目录 ${pl.subdir}`);
-            return parts.join(' · ') || 'Git 仓库';
+        const renderSourceBadge = (pl) => {
+          if (!pl.portable) {
+            const hasOverride = Boolean(String(envPushOpts.sourceOverrides?.[pl.name] || '').trim());
+            return hasOverride
+              ? h('span', { className: 'au-badge au-badge-info' }, '已补远端')
+              : h('span', { className: 'au-badge au-badge-warn' }, '缺远端');
           }
-          if (pl.kind === 'npm') return `版本 v${String(pl.version || pl.spec || '').replace(/^v/i, '')}`;
-          return pl.spec || '远端源';
+          if (pl.kind === 'git') return h('span', { className: 'au-badge au-badge-purple' }, 'Git 同步');
+          if (pl.kind === 'npm') return h('span', { className: 'au-badge au-badge-ok' }, 'npm 安装');
+          return h('span', { className: 'au-badge au-badge-info' }, '远端安装');
         };
+
+        // Flattened plugin rows across active profiles, ordered cleanly
+        const allPluginRows = activeProfiles.flatMap((prof) =>
+          [...(prof.plugins || [])]
+            .sort((a, b) => {
+              const ap = a.portable ? 0 : 1;
+              const bp = b.portable ? 0 : 1;
+              if (ap !== bp) return ap - bp;
+              return String(a.displayName || a.name || '').localeCompare(String(b.displayName || b.name || ''), 'zh-Hans-CN');
+            })
+            .map((pl) => ({ profileName: prof.name, pl })),
+        );
+
+        const visiblePluginRows = allPluginRows.filter(({ profileName, pl }) => {
+          if (envProfileFilter === 'all') return true;
+          if (envProfileFilter === 'unportable') return !pl.portable;
+          return profileName === envProfileFilter;
+        });
+
+        // Flattened restore diff plugin rows
+        const restorePluginRows = [...(restorePlan?.profiles || [])]
+          .sort((a, b) => {
+            const aHas = (a.plugins || []).length > 0 ? 1 : 0;
+            const bHas = (b.plugins || []).length > 0 ? 1 : 0;
+            if (aHas !== bHas) return bHas - aHas;
+            if (a.name === 'web' && b.name !== 'web') return -1;
+            if (b.name === 'web' && a.name !== 'web') return 1;
+            return String(a.name || '').localeCompare(String(b.name || ''));
+          })
+          .flatMap((prof) => (prof.plugins || []).map((pl) => ({ profileName: prof.name, pl })));
 
         return h(
           'div',
-          { className: 'au-list' },
-          // Bootstrap guide for fresh machine
+          { className: 'au-card au-detail-panel' },
+          // Official @wgq/workbench-ui Detail Banner
           h(
             'div',
-            { className: 'au-card' },
+            { className: 'au-detail-banner' },
             h(
               'div',
-              { className: 'au-card-head' },
-              h('h3', { className: 'au-card-title' }, '新电脑一键恢复引导（3 步迁移整套 DSH 环境）'),
-              h('span', { className: 'au-pill au-pill-purple' }, '分片强加密 · 插件清单 + 配置文件分离存储'),
-            ),
-            h('div', { className: 'au-sub' }, '1) 新机安装好 DSH → 2) 运行下方一行命令安装凭据中心 → 3) 无需登录，直接配置同一个 GitHub 私有仓库、Token 与加密口令，点击下方「拉取私库并预览恢复差异」即可一键装回全部插件、配置与 API 密钥。'),
-            h(
-              'div',
-              { className: 'au-input-row' },
-              h('div', { className: 'au-code-box' }, envBootstrapCmd),
-              h('button', { type: 'button', className: 'au-btn', onClick: () => copyText(envBootstrapCmd, '引导安装命令') }, '复制命令'),
-            ),
-          ),
-
-          // Local DSH environment snapshot & Push to private repo
-          h(
-            'div',
-            { className: 'au-card' },
-            h(
-              'div',
-              { className: 'au-card-head' },
-              h('h3', { className: 'au-card-title' }, '本机 DSH 环境快照（加密推送至私有仓库）'),
+              { className: 'au-toolbar' },
+              h(
+                'div',
+                { className: 'au-stack', style: { gap: '4px' } },
+                h(
+                  'div',
+                  { className: 'au-row' },
+                  h('span', { className: 'au-card-title' }, 'DSH 环境快照与跨机一键恢复'),
+                  envSyncState?.lastPushAt
+                    ? h('span', { className: 'au-badge au-badge-ok' }, h('span', { className: 'au-dot-sm is-ok' }), `已推送 · ${formatTime(envSyncState.lastPushAt)}`)
+                    : h('span', { className: 'au-badge au-badge-subtle' }, '尚未推送快照'),
+                  envLocal?.sourceHost
+                    ? h('span', { className: 'au-chip' }, envLocal.sourceHost)
+                    : null,
+                ),
+                h(
+                  'div',
+                  { className: 'au-xs au-muted' },
+                  envLocal
+                    ? `本机共 ${totalPlugins} 个插件（可恢复 ${totalPortable} · 缺远端 ${totalLocalOnly}） · ${profiles.length} 个运行环境 · ${totalConfigFiles} 份配置 · ${localRefs.length} 项 API 密钥引用`
+                    : '正在扫描本机 DSH 运行环境、插件清单、配置文件与 API 密钥引用...',
+                ),
+              ),
               h(
                 'div',
                 { className: 'au-actions' },
-                envSyncState?.lastPushAt
-                  ? h('span', { className: 'au-pill au-pill-ok' }, `上次推送：${formatTime(envSyncState.lastPushAt)}`)
-                  : null,
-                h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy || envLoading, onClick: () => loadEnvInspect() }, envLoading ? '扫描中...' : '重新扫描本机'),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'au-btn au-btn-primary',
+                    disabled: busy || !ghReady || (!envPushOpts.includePlugins && !envPushOpts.includeConfigs && !envPushOpts.includeCredentialRefs),
+                    onClick: handlePushDshEnv,
+                  },
+                  busy ? '加密推送中...' : '强加密推送到私库',
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'au-btn',
+                    disabled: busy || !ghReady,
+                    onClick: handlePreviewRestore,
+                  },
+                  '拉取并预览恢复',
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'au-btn au-btn-ghost au-btn-xs',
+                    disabled: busy || envLoading,
+                    onClick: () => loadEnvInspect(),
+                  },
+                  envLoading ? '扫描中...' : '重新扫描',
+                ),
               ),
             ),
-            envLoading && !envLocal
-              ? h('div', { className: 'au-empty' }, '正在扫描本机 DSH 运行环境、已装插件与配置文件...')
-              : h(
-                  'div',
-                  { className: 'au-list' },
-                  // 4-column high-level Chinese overview strip
-                  h(
-                    'div',
-                    { className: 'au-env-metrics' },
-                    h(
-                      'div',
-                      { className: 'au-env-metric' },
-                      h('div', { className: 'au-env-metric-label' }, '已扫描插件'),
-                      h('div', { className: 'au-env-metric-val' }, `${totalPlugins} 个`),
-                      h('div', { className: 'au-env-metric-sub' }, totalLocalOnly > 0 ? `可恢复 ${totalPortable} · 缺远端 ${totalLocalOnly}` : `全部 ${totalPortable} 个可跨机恢复`),
-                    ),
-                    h(
-                      'div',
-                      { className: 'au-env-metric' },
-                      h('div', { className: 'au-env-metric-label' }, '运行环境'),
-                      h('div', { className: 'au-env-metric-val' }, `${profiles.length} 个`),
-                      h('div', { className: 'au-env-metric-sub' }, `含自定义插件 ${activeProfiles.length} · 仅内置 ${builtinOnlyProfiles.length}`),
-                    ),
-                    h(
-                      'div',
-                      { className: 'au-env-metric' },
-                      h('div', { className: 'au-env-metric-label' }, '配置文件'),
-                      h('div', { className: 'au-env-metric-val' }, `${(envLocal?.hasSettingsYaml ? 1 : 0) + totalPatches} 份`),
-                      h('div', { className: 'au-env-metric-sub' }, envLocal?.hasSettingsYaml ? `全局设置 (${formatBytesZh(envLocal.settingsYamlBytes)}) + ${totalPatches} 份环境补丁` : `${totalPatches} 份环境补丁`),
-                    ),
-                    h(
-                      'div',
-                      { className: 'au-env-metric' },
-                      h('div', { className: 'au-env-metric-label' }, 'API 密钥引用'),
-                      h('div', { className: 'au-env-metric-val' }, `${localRefs.length} 项`),
-                      h('div', { className: 'au-env-metric-sub' }, '仅同步密钥引用，不含本机登录态'),
-                    ),
-                  ),
-
-                  // Step 1: Select what to sync (clear Chinese cards)
-                  h('div', { className: 'au-section-head' }, h('span', null, '一、选择要加密同步的内容')),
-                  h(
-                    'div',
-                    { className: 'au-check-list' },
-                    h(
-                      'label',
-                      { className: `au-option-card ${envPushOpts.includePlugins ? 'au-option-card-on' : ''}` },
-                      h('input', {
-                        type: 'checkbox',
-                        checked: envPushOpts.includePlugins,
-                        onChange: (e) => setEnvPushOpts((o) => ({ ...o, includePlugins: e.target.checked })),
-                      }),
-                      h(
-                        'div',
-                        { className: 'au-option-body' },
-                        h(
-                          'div',
-                          { className: 'au-option-top' },
-                          h('span', { className: 'au-option-title' }, '已安装插件清单'),
-                          h('span', { className: 'au-pill au-pill-brand' }, `共 ${totalPlugins} 个（可恢复 ${totalPortable} 个）`),
-                        ),
-                        h('div', { className: 'au-sub' }, '自动解析各插件的 Git 仓库地址、提交记录或 npm 版本号，新电脑一键重新拉取安装（不上传依赖包体积）。'),
-                      ),
-                    ),
-                    h(
-                      'label',
-                      { className: `au-option-card ${envPushOpts.includeConfigs ? 'au-option-card-on' : ''}` },
-                      h('input', {
-                        type: 'checkbox',
-                        checked: envPushOpts.includeConfigs,
-                        onChange: (e) => setEnvPushOpts((o) => ({ ...o, includeConfigs: e.target.checked })),
-                      }),
-                      h(
-                        'div',
-                        { className: 'au-option-body' },
-                        h(
-                          'div',
-                          { className: 'au-option-top' },
-                          h('span', { className: 'au-option-title' }, '全局设置与各环境配置'),
-                          h('span', { className: 'au-pill' }, `${envLocal?.hasSettingsYaml ? '全局设置 + ' : ''}${totalPatches} 份环境配置`),
-                        ),
-                        h('div', { className: 'au-sub' }, '同步全局设置（settings.yaml）与各环境补丁（cordis.patch.yml），自动剔除仅限本机的 Orca 绝对路径。'),
-                      ),
-                    ),
-                    h(
-                      'label',
-                      { className: `au-option-card ${envPushOpts.includeCredentialRefs ? 'au-option-card-on' : ''}` },
-                      h('input', {
-                        type: 'checkbox',
-                        checked: envPushOpts.includeCredentialRefs,
-                        onChange: (e) => setEnvPushOpts((o) => ({ ...o, includeCredentialRefs: e.target.checked })),
-                      }),
-                      h(
-                        'div',
-                        { className: 'au-option-body' },
-                        h(
-                          'div',
-                          { className: 'au-option-top' },
-                          h('span', { className: 'au-option-title' }, 'API 密钥引用'),
-                          h('span', { className: 'au-pill au-pill-ok' }, `${localRefs.length} 项 · 严禁同步本机登录态`),
-                        ),
-                        h('div', { className: 'au-sub' }, '仅加密同步 .credentials.yaml 中的 API 密钥引用（refs），严格排除本机 DSH 登录凭证、Cookie 与设备 ID。'),
-                      ),
-                    ),
-                  ),
-
-                  // Step 2: Per-environment plugin inventory
-                  h(
-                    'div',
-                    { className: 'au-section-head' },
-                    h('span', null, '二、按运行环境查看已装插件与配置'),
-                    envLocal?.sourceHost ? h('span', { className: 'au-pill' }, `当前主机：${envLocal.sourceHost}`) : null,
-                  ),
-                  sortedProfiles.length === 0
-                    ? h('div', { className: 'au-empty' }, '未在本机 ~/.dsh/profiles 下扫描到运行环境')
-                    : h(
-                        'div',
-                        { className: 'au-list' },
-                        activeProfiles.map((prof) => {
-                          const orderedPlugins = [...(prof.plugins || [])].sort((a, b) => {
-                            const ap = a.portable ? 0 : 1;
-                            const bp = b.portable ? 0 : 1;
-                            if (ap !== bp) return ap - bp;
-                            return String(a.displayName || a.name || '').localeCompare(String(b.displayName || b.name || ''), 'zh-Hans-CN');
-                          });
-                          return h(
-                            'div',
-                            { key: prof.name, className: 'au-item' },
-                            h(
-                              'div',
-                              { className: 'au-item-main' },
-                              h(
-                                'div',
-                                { className: 'au-profile-head' },
-                                h('span', { className: 'au-item-name' }, formatProfileLabel(prof.name)),
-                                h(
-                                  'div',
-                                  { className: 'au-pills-row' },
-                                  h('span', { className: 'au-pill au-pill-brand' }, `启用组件 ${prof.bundlesCount}`),
-                                  h('span', { className: 'au-pill au-pill-ok' }, `可跨机恢复 ${prof.portableCount}`),
-                                  prof.localOnlyCount > 0 ? h('span', { className: 'au-pill au-pill-err' }, `缺远端 ${prof.localOnlyCount}`) : null,
-                                  prof.hasCordisPatch ? h('span', { className: 'au-pill' }, `环境配置 ${formatBytesZh(prof.cordisPatchBytes)}`) : null,
-                                ),
-                              ),
-                              h(
-                                'div',
-                                { className: 'au-plugin-grid' },
-                                orderedPlugins.map((pl) => h(
-                                  'div',
-                                  {
-                                    key: pl.name,
-                                    className: `au-plugin-tile ${pl.portable ? '' : 'au-plugin-tile-warn'}`,
-                                    title: [pl.displayName, pl.name, pl.description, pl.gitUrl || pl.spec || pl.warning].filter(Boolean).join('\n'),
-                                  },
-                                  h(
-                                    'div',
-                                    { className: 'au-plugin-top' },
-                                    h('span', { className: 'au-plugin-name' }, pl.displayName || pl.name),
-                                    h(
-                                      'div',
-                                      { className: 'au-pills-row' },
-                                      !pl.enabledInBundles ? h('span', { className: 'au-pill' }, '未启用') : null,
-                                      renderPluginBadge(pl),
-                                    ),
-                                  ),
-                                  h(
-                                    'div',
-                                    { className: 'au-plugin-meta' },
-                                    h('span', { className: 'au-plugin-pkg' }, pl.name),
-                                    h('span', { className: 'au-plugin-src' }, formatPluginSourceDetail(pl)),
-                                  ),
-                                )),
-                              ),
-                            ),
-                          );
-                        }),
-                        builtinOnlyProfiles.length > 0
-                          ? h(
-                              React.Fragment,
-                              null,
-                              h('div', { className: 'au-section-head' }, h('span', null, '仅含官方内置组件的环境（仅同步配置文件，无需安装第三方插件）')),
-                              h(
-                                'div',
-                                { className: 'au-profile-compact-grid' },
-                                builtinOnlyProfiles.map((prof) => h(
-                                  'div',
-                                  { key: prof.name, className: 'au-item' },
-                                  h(
-                                    'div',
-                                    { className: 'au-item-main' },
-                                    h(
-                                      'div',
-                                      { className: 'au-profile-head' },
-                                      h('span', { className: 'au-item-name' }, formatProfileLabel(prof.name)),
-                                      h(
-                                        'div',
-                                        { className: 'au-pills-row' },
-                                        h('span', { className: 'au-pill au-pill-brand' }, `内置组件 ${prof.bundlesCount}`),
-                                        prof.hasCordisPatch ? h('span', { className: 'au-pill' }, `配置 ${formatBytesZh(prof.cordisPatchBytes)}`) : null,
-                                      ),
-                                    ),
-                                    h('div', { className: 'au-sub' }, '仅含官方内置组件，无额外安装插件'),
-                                  ),
-                                )),
-                              ),
-                            )
-                          : null,
-                      ),
-                  unportableEntries.length > 0
-                    ? h(
-                        'div',
-                        { className: 'au-subpanel au-subpanel-warn' },
-                        h(
-                          'div',
-                          { className: 'au-profile-head' },
-                          h('span', { className: 'au-item-name' }, '补充缺失的 Git 仓库地址（可选）'),
-                          h('span', { className: 'au-pill au-pill-warn' }, `${unportableEntries.length} 个仅本地插件`),
-                        ),
-                        h('div', { className: 'au-sub' }, '以下插件当前以本地目录软链安装且未关联 Git 远端；填入其 Git 仓库地址后即可随快照在新电脑自动安装，留空则恢复时自动跳过。'),
-                        h(
-                          'div',
-                          { className: 'au-list' },
-                          unportableEntries.map(({ prof, pl }) => h(
-                            'div',
-                            { key: `${prof.name}:${pl.name}`, className: 'au-field' },
-                            h(
-                              'label',
-                              { className: 'au-label' },
-                              h('span', null, `${pl.displayName ? `${pl.displayName} · ` : ''}${pl.name}`),
-                              h('span', { className: 'au-pill' }, formatProfileLabel(prof.name)),
-                            ),
-                            h('input', {
-                              className: 'au-input',
-                              placeholder: 'https://github.com/owner/repo.git',
-                              value: envPushOpts.sourceOverrides?.[pl.name] || '',
-                              onChange: (e) => setEnvPushOpts((o) => ({
-                                ...o,
-                                sourceOverrides: { ...(o.sourceOverrides || {}), [pl.name]: e.target.value },
-                              })),
-                            }),
-                          )),
-                        ),
-                      )
-                    : null,
-                  localRefs.length > 0
-                    ? h(
-                        'div',
-                        { className: 'au-subpanel' },
-                        h(
-                          'div',
-                          { className: 'au-profile-head' },
-                          h('span', { className: 'au-item-name' }, '三、待同步的 API 密钥引用（已脱敏展示）'),
-                          h('span', { className: 'au-pill au-pill-ok' }, `共 ${localRefs.length} 项`),
-                        ),
-                        h(
-                          'div',
-                          { className: 'au-ref-grid' },
-                          localRefs.map((r) => h(
-                            'div',
-                            { key: r.key, className: 'au-ref-tile' },
-                            h('span', { className: 'au-plugin-pkg', title: r.key }, r.key),
-                            h('span', { className: 'au-pill' }, r.masked),
-                          )),
-                        ),
-                      )
-                    : null,
-                  h(
-                    'div',
-                    { className: 'au-actions' },
-                    h(
-                      'button',
-                      {
-                        type: 'button',
-                        className: 'au-btn au-btn-primary',
-                        disabled: busy || !ghReady || (!envPushOpts.includePlugins && !envPushOpts.includeConfigs && !envPushOpts.includeCredentialRefs),
-                        onClick: handlePushDshEnv,
-                      },
-                      busy ? '加密推送中...' : '强加密推送本机环境到 GitHub 私库',
-                    ),
-                    !ghReady
-                      ? h('button', { type: 'button', className: 'au-btn', onClick: () => setTab('github') }, '先配置 GitHub 私库')
-                      : null,
-                  ),
-                ),
           ),
 
-          // Pull Dry-Run Preview & One-Click Restore
+          // Official @wgq/workbench-ui Underline Subtabs
           h(
             'div',
-            { className: 'au-card' },
-            h(
-              'div',
-              { className: 'au-card-head' },
-              h('h3', { className: 'au-card-title' }, '从 GitHub 私有仓库拉取并一键恢复（先预览差异 + 自动备份）'),
-              h(
-                'button',
-                { type: 'button', className: 'au-btn au-btn-primary', disabled: busy || !ghReady, onClick: handlePreviewRestore },
-                busy ? '拉取中...' : '拉取私库并预览恢复差异',
-              ),
-            ),
-            !restorePlan
-              ? h('div', { className: 'au-empty' }, '点击右上角「拉取私库并预览恢复差异」即可对比云端与本机插件、配置和 API 密钥的差异；确认勾选后再执行一键恢复。')
+            { className: 'au-subtabs', role: 'tablist' },
+            h('button', { type: 'button', role: 'tab', className: `au-subtab${envSubtab === 'push' ? ' is-active' : ''}`, onClick: () => setEnvSubtab('push') }, `本机推送快照 (${totalPlugins})`),
+            h('button', { type: 'button', role: 'tab', className: `au-subtab${envSubtab === 'restore' ? ' is-active' : ''}`, onClick: () => setEnvSubtab('restore') }, restorePlan ? '云端拉取恢复 · 已就绪' : '云端拉取恢复'),
+            h('button', { type: 'button', role: 'tab', className: `au-subtab${envSubtab === 'backups' ? ' is-active' : ''}`, onClick: () => setEnvSubtab('backups') }, `备份与回滚 (${envBackups.length})`),
+            h('button', { type: 'button', role: 'tab', className: `au-subtab${envSubtab === 'guide' ? ' is-active' : ''}`, onClick: () => setEnvSubtab('guide') }, '新机 3 步引导'),
+          ),
+
+          // Subtab 1: Push Local Snapshot
+          envSubtab === 'push'
+            ? (envLoading && !envLocal
+              ? h('div', { className: 'au-empty' }, '正在扫描本机 ~/.dsh 插件清单与配置文件...')
               : h(
                   'div',
-                  { className: 'au-list' },
-                  h(
-                    'div',
-                    { className: 'au-banner au-banner-ok' },
-                    h(
-                      'div',
-                      { className: 'au-banner-text' },
-                      h('div', { className: 'au-banner-title' }, `云端环境快照就绪 · 来源主机：${restorePlan.sourceHost || '未知'} (${restorePlan.sourcePlatform || '-'})`),
-                      h('div', { className: 'au-sub' }, `快照时间：${formatTime(restorePlan.capturedAt)} · 恢复前会自动将本机现有 DSH 配置快照备份，支持随时回滚。`),
-                    ),
-                  ),
-                  h(
-                    'div',
-                    { className: 'au-check-grid' },
-                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restorePlugins, onChange: (e) => setRestoreOpts((o) => ({ ...o, restorePlugins: e.target.checked })) }), h('span', null, '恢复已勾选插件')),
-                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restoreConfigs, onChange: (e) => setRestoreOpts((o) => ({ ...o, restoreConfigs: e.target.checked })) }), h('span', null, '恢复各运行环境补丁配置')),
-                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restoreSettingsYaml, onChange: (e) => setRestoreOpts((o) => ({ ...o, restoreSettingsYaml: e.target.checked })) }), h('span', null, `恢复全局设置（${formatConfigStatusZh(restorePlan.settingsYaml?.status)}）`)),
-                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.restoreCredentialRefs, onChange: (e) => setRestoreOpts((o) => ({ ...o, restoreCredentialRefs: e.target.checked })) }), h('span', null, '恢复已勾选 API 密钥引用')),
-                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: restoreOpts.pinCommits, onChange: (e) => setRestoreOpts((o) => ({ ...o, pinCommits: e.target.checked })) }), h('span', null, '锁定源机 Git 提交版本（防漂移，推荐）')),
-                  ),
-                  // Per-profile plugins diff list
-                  [...(restorePlan.profiles || [])].sort((a, b) => {
-                    const aHas = (a.plugins || []).length > 0 ? 1 : 0;
-                    const bHas = (b.plugins || []).length > 0 ? 1 : 0;
-                    if (aHas !== bHas) return bHas - aHas;
-                    if (a.name === 'web' && b.name !== 'web') return -1;
-                    if (b.name === 'web' && a.name !== 'web') return 1;
-                    return String(a.name || '').localeCompare(String(b.name || ''));
-                  }).map((prof) => h(
-                    'div',
-                    { key: prof.name, className: 'au-item' },
-                    h(
-                      'div',
-                      { className: 'au-item-main' },
-                      h(
-                        'div',
-                        { className: 'au-profile-head' },
-                        h('span', { className: 'au-item-name' }, formatProfileLabel(prof.name)),
-                        prof.cordisPatch?.status !== 'absent'
-                          ? h('span', { className: 'au-pill' }, `环境配置：${formatConfigStatusZh(prof.cordisPatch.status)}`)
-                          : null,
-                      ),
-                      (prof.plugins || []).length === 0
-                        ? h('div', { className: 'au-sub' }, '无第三方插件条目')
-                        : h(
-                            'div',
-                            { className: 'au-list' },
-                            prof.plugins.map((pl) => {
-                              const composite = `${prof.name}:${pl.name}`;
-                              const checked = restoreOpts.selectedPlugins.includes(composite);
-                              return h(
-                                'label',
-                                { key: composite, className: 'au-diff-row' },
-                                h('input', {
-                                  type: 'checkbox',
-                                  disabled: !pl.portable || !restoreOpts.restorePlugins,
-                                  checked,
-                                  onChange: () => toggleRestorePlugin(composite),
-                                }),
-                                h(
-                                  'div',
-                                  { className: 'au-diff-main' },
-                                  h(
-                                    'div',
-                                    { className: 'au-item-title-row' },
-                                    h('strong', null, pl.displayName || pl.name),
-                                    pl.displayName ? h('span', { className: 'au-mono' }, pl.name) : null,
-                                    renderStatusPill(pl.status),
-                                    pl.isSelf ? h('span', { className: 'au-pill' }, '当前运行插件，默认跳过') : null,
-                                  ),
-                                  h('span', { className: 'au-mono' }, pl.gitUrl ? `${pl.gitUrl}${pl.subdir ? ` (${pl.subdir})` : ''}${pl.commit ? ` @ ${pl.commit.slice(0, 7)}` : ''}` : (pl.spec || pl.warning || '')),
-                                ),
-                              );
-                            }),
-                          ),
-                    ),
-                  )),
-                  // Credential refs diff list
-                  (restorePlan.credentialRefs || []).length > 0
+                  { className: 'au-stack' },
+                  !ghReady
                     ? h(
                         'div',
-                        { className: 'au-item' },
+                        { className: 'au-banner au-banner-warn' },
+                        h('div', { className: 'au-banner-text' }, h('div', { className: 'au-banner-title' }, '请先配置 GitHub 私有仓库后再推送环境快照')),
+                        h('button', { type: 'button', className: 'au-btn au-btn-primary au-btn-xs', onClick: () => setTab('github') }, '前往配置'),
+                      )
+                    : null,
+
+                  // 3 compact Switch toggles (@wgq/workbench-ui standard)
+                  h(
+                    'div',
+                    { className: 'au-grid-3' },
+                    h(
+                      'div',
+                      { className: 'au-subcard au-row au-between' },
+                      h(
+                        'div',
+                        null,
+                        h('div', { className: 'au-strong au-xs' }, '插件声明清单'),
+                        h('div', { className: 'au-xs au-muted' }, `共 ${totalPlugins} 个 · 可恢复 ${totalPortable} 个`),
+                      ),
+                      h(Switch, {
+                        checked: envPushOpts.includePlugins,
+                        onChange: (v) => setEnvPushOpts((o) => ({ ...o, includePlugins: v })),
+                        label: '同步插件声明清单',
+                      }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-subcard au-row au-between' },
+                      h(
+                        'div',
+                        null,
+                        h('div', { className: 'au-strong au-xs' }, '全局与环境配置'),
+                        h('div', { className: 'au-xs au-muted' }, `${totalConfigFiles} 份配置 · 自动去本机路径`),
+                      ),
+                      h(Switch, {
+                        checked: envPushOpts.includeConfigs,
+                        onChange: (v) => setEnvPushOpts((o) => ({ ...o, includeConfigs: v })),
+                        label: '同步全局与环境配置',
+                      }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-subcard au-row au-between' },
+                      h(
+                        'div',
+                        null,
+                        h('div', { className: 'au-strong au-xs' }, 'API 密钥引用'),
+                        h('div', { className: 'au-xs au-muted' }, `${localRefs.length} 项 · 严禁同步本机登录态`),
+                      ),
+                      h(Switch, {
+                        checked: envPushOpts.includeCredentialRefs,
+                        onChange: (v) => setEnvPushOpts((o) => ({ ...o, includeCredentialRefs: v })),
+                        label: '同步 API 密钥引用',
+                      }),
+                    ),
+                  ),
+
+                  // Filter pills bar
+                  h(
+                    'div',
+                    { className: 'au-toolbar' },
+                    h(
+                      'div',
+                      { className: 'au-row' },
+                      h('button', { type: 'button', className: `au-filter-pill${envProfileFilter === 'all' ? ' is-active' : ''}`, onClick: () => setEnvProfileFilter('all') }, `全部插件 (${allPluginRows.length})`),
+                      activeProfiles.map((prof) => h(
+                        'button',
+                        {
+                          key: prof.name,
+                          type: 'button',
+                          className: `au-filter-pill${envProfileFilter === prof.name ? ' is-active' : ''}`,
+                          onClick: () => setEnvProfileFilter(prof.name),
+                        },
+                        `${formatProfileShort(prof.name)} (${prof.pluginsCount})`,
+                      )),
+                      totalLocalOnly > 0
+                        ? h('button', { type: 'button', className: `au-filter-pill${envProfileFilter === 'unportable' ? ' is-active' : ''}`, onClick: () => setEnvProfileFilter('unportable') }, `仅缺远端 (${totalLocalOnly})`)
+                        : null,
+                    ),
+                    builtinOnlyProfiles.length > 0
+                      ? h('span', { className: 'au-xs au-muted' }, `内置环境：${builtinOnlyProfiles.map((p) => formatProfileShort(p.name)).join('、')}（仅同步配置）`)
+                      : null,
+                  ),
+
+                  // Sticky-header scrollable plugins table (@wgq/workbench-ui standard)
+                  visiblePluginRows.length === 0
+                    ? h('div', { className: 'au-empty' }, '当前筛选条件下无第三方插件')
+                    : h(
+                        'div',
+                        { className: 'au-table-wrap au-scroll-table' },
                         h(
-                          'div',
-                          { className: 'au-item-main' },
-                          h('div', { className: 'au-item-name' }, 'API 密钥引用（~/.dsh/.credentials.yaml）'),
+                          'table',
+                          { className: 'au-table' },
                           h(
-                            'div',
-                            { className: 'au-list' },
-                            restorePlan.credentialRefs.map((ref) => h(
-                              'label',
-                              { key: ref.key, className: 'au-diff-row' },
-                              h('input', {
-                                type: 'checkbox',
-                                disabled: !restoreOpts.restoreCredentialRefs,
-                                checked: restoreOpts.selectedRefKeys.includes(ref.key),
-                                onChange: () => toggleRestoreRef(ref.key),
-                              }),
+                            'thead',
+                            null,
+                            h(
+                              'tr',
+                              null,
+                              h('th', null, '插件名称'),
+                              h('th', null, '运行环境'),
+                              h('th', null, '同步来源与版本'),
+                              h('th', null, '状态'),
+                            ),
+                          ),
+                          h(
+                            'tbody',
+                            null,
+                            visiblePluginRows.map(({ profileName, pl }) => h(
+                              'tr',
+                              {
+                                key: `${profileName}:${pl.name}`,
+                                title: [pl.displayName, pl.name, pl.description, pl.gitUrl || pl.spec || pl.warning].filter(Boolean).join('\n'),
+                              },
                               h(
-                                'div',
-                                { className: 'au-item-title-row' },
-                                h('span', { className: 'au-mono' }, ref.key),
-                                h('span', { className: 'au-pill' }, ref.masked),
-                                renderStatusPill(ref.status),
+                                'td',
+                                null,
+                                h('div', { className: 'au-strong' }, pl.displayName || pl.name),
+                                h('div', { className: 'au-mono au-xs au-muted' }, pl.name),
+                              ),
+                              h('td', null, h('span', { className: 'au-chip' }, formatProfileLabel(profileName))),
+                              h(
+                                'td',
+                                null,
+                                pl.portable
+                                  ? (pl.kind === 'git'
+                                    ? h(
+                                        'div',
+                                        null,
+                                        h('div', { className: 'au-mono au-xs' }, shortRepoLabel(pl.gitUrl) || 'Git 仓库'),
+                                        h('div', { className: 'au-mono au-xs au-muted' }, [
+                                          pl.commit ? `提交 ${pl.commit.slice(0, 7)}` : '',
+                                          pl.subdir ? `子目录 ${pl.subdir}` : '',
+                                        ].filter(Boolean).join(' · ') || '默认分支'),
+                                      )
+                                    : h('span', { className: 'au-mono au-xs' }, pl.kind === 'npm' ? `npm v${String(pl.version || pl.spec || '').replace(/^v/i, '')}` : (pl.spec || '-')))
+                                  : h('input', {
+                                      className: 'au-input au-inline-input au-mono',
+                                      placeholder: '可选：补充 Git 仓库地址 (https://github.com/...)',
+                                      value: envPushOpts.sourceOverrides?.[pl.name] || '',
+                                      onChange: (e) => setEnvPushOpts((o) => ({
+                                        ...o,
+                                        sourceOverrides: { ...(o.sourceOverrides || {}), [pl.name]: e.target.value },
+                                      })),
+                                    }),
+                              ),
+                              h(
+                                'td',
+                                null,
+                                h(
+                                  'div',
+                                  { className: 'au-row' },
+                                  renderSourceBadge(pl),
+                                  !pl.enabledInBundles ? h('span', { className: 'au-badge au-badge-subtle' }, '未启用') : null,
+                                ),
                               ),
                             )),
                           ),
                         ),
-                      )
-                    : null,
-                  h(
-                    'div',
-                    { className: 'au-actions' },
-                    h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy, onClick: handleExecuteRestore }, busy ? '恢复执行中...' : '自动备份本机并一键恢复所选模块'),
-                    h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => setRestorePlan(null) }, '收起预览'),
-                  ),
-                ),
+                      ),
 
-            // Execution step log terminal
-            restoreLog
-              ? h(
-                  'div',
-                  { className: 'au-term' },
+                  // Compact 2-column Configs & API Key Refs summary
                   h(
                     'div',
-                    { className: 'au-term-bar' },
+                    { className: 'au-grid-2' },
                     h(
-                      'span',
-                      { className: 'au-term-dots' },
-                      h('span', { className: 'au-term-dot-r' }),
-                      h('span', { className: 'au-term-dot-y' }),
-                      h('span', { className: 'au-term-dot-g' }),
-                      h('span', null, `恢复执行日志 · 备份 ID: ${restoreLog.backupId}`),
+                      'div',
+                      { className: 'au-subcard au-stack', style: { gap: '8px' } },
+                      h(
+                        'div',
+                        { className: 'au-row au-between' },
+                        h('span', { className: 'au-strong au-xs' }, '将同步的配置文件'),
+                        h('span', { className: 'au-badge au-badge-subtle' }, `${totalConfigFiles} 份`),
+                      ),
+                      h(
+                        'div',
+                        { className: 'au-chips' },
+                        envLocal?.hasSettingsYaml
+                          ? h('span', { className: 'au-chip' }, `全局设置 · ${formatBytesZh(envLocal.settingsYamlBytes)}`)
+                          : null,
+                        sortedProfiles.filter((p) => p.hasCordisPatch).map((p) => h(
+                          'span',
+                          { key: p.name, className: 'au-chip' },
+                          `${formatProfileShort(p.name)}配置 · ${formatBytesZh(p.cordisPatchBytes)}`,
+                        )),
+                      ),
                     ),
-                    h('button', { type: 'button', className: 'au-btn au-btn-xs', onClick: () => setRestoreLog(null) }, '收起'),
+                    h(
+                      'div',
+                      { className: 'au-subcard au-stack', style: { gap: '8px' } },
+                      h(
+                        'div',
+                        { className: 'au-row au-between' },
+                        h('span', { className: 'au-strong au-xs' }, '将同步的 API 密钥引用（已脱敏）'),
+                        h('span', { className: 'au-badge au-badge-ok' }, `${localRefs.length} 项`),
+                      ),
+                      localRefs.length === 0
+                        ? h('div', { className: 'au-xs au-muted' }, '未扫描到 API 密钥引用（本机 DSH 登录态已严格排除）')
+                        : h(
+                            'div',
+                            { className: 'au-chips' },
+                            localRefs.map((r) => h('span', { key: r.key, className: 'au-chip', title: r.key }, `${r.key} · ${r.masked}`)),
+                          ),
+                    ),
                   ),
-                  h(
-                    'pre',
-                    { className: 'au-term-body' },
-                    [
-                      ...(restoreLog.steps || []).map((s) => `[${String(s.status || '').toUpperCase()}] (${s.profile}/${s.kind}) ${s.target} — ${s.message}`),
-                      restoreLog.restartRecommended ? '\n提示：已变更插件或 Profile 配置，建议重启 DSH Web 使新插件与补丁完全生效。' : '',
-                    ].filter(Boolean).join('\n'),
-                  ),
-                )
-              : null,
-          ),
+                ))
+            : null,
 
-          // Backup history & 1-click rollback
-          envBackups.length > 0
+          // Subtab 2: Pull & Restore Diff Preview
+          envSubtab === 'restore'
             ? h(
                 'div',
-                { className: 'au-card' },
-                h('h3', { className: 'au-card-title' }, '本机恢复前备份与一键回滚'),
+                { className: 'au-stack' },
+                !restorePlan
+                  ? h(
+                      'div',
+                      { className: 'au-empty au-stack', style: { alignItems: 'center' } },
+                      h('div', null, '点击下方按钮从 GitHub 私有仓库拉取并解密环境快照，对比本机差异（不会改动任何本机文件）。'),
+                      h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy || !ghReady, onClick: handlePreviewRestore }, busy ? '拉取中...' : '拉取私库并预览恢复差异'),
+                    )
+                  : h(
+                      'div',
+                      { className: 'au-stack' },
+                      h(
+                        'div',
+                        { className: 'au-banner au-banner-ok' },
+                        h(
+                          'div',
+                          { className: 'au-banner-text' },
+                          h('div', { className: 'au-banner-title' }, `云端快照就绪 · 来源主机：${restorePlan.sourceHost || '未知'} (${restorePlan.sourcePlatform || '-'})`),
+                          h('div', { className: 'au-sub' }, `快照时间：${formatTime(restorePlan.capturedAt)} · 恢复前会自动备份本机现有配置，支持一键回滚。`),
+                        ),
+                        h(
+                          'div',
+                          { className: 'au-actions' },
+                          h('button', { type: 'button', className: 'au-btn au-btn-primary au-btn-xs', disabled: busy, onClick: handleExecuteRestore }, busy ? '恢复中...' : '自动备份并一键恢复'),
+                          h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: handlePreviewRestore }, '重新拉取'),
+                        ),
+                      ),
+
+                      h(
+                        'div',
+                        { className: 'au-grid-3' },
+                        h('div', { className: 'au-subcard au-row au-between' }, h('span', { className: 'au-xs' }, '恢复已勾选插件'), h(Switch, { checked: restoreOpts.restorePlugins, onChange: (v) => setRestoreOpts((o) => ({ ...o, restorePlugins: v })), label: '恢复已勾选插件' })),
+                        h('div', { className: 'au-subcard au-row au-between' }, h('span', { className: 'au-xs' }, '恢复各环境补丁配置'), h(Switch, { checked: restoreOpts.restoreConfigs, onChange: (v) => setRestoreOpts((o) => ({ ...o, restoreConfigs: v })), label: '恢复环境补丁' })),
+                        h('div', { className: 'au-subcard au-row au-between' }, h('span', { className: 'au-xs' }, `全局设置 (${formatConfigStatusZh(restorePlan.settingsYaml?.status)})`), h(Switch, { checked: restoreOpts.restoreSettingsYaml, onChange: (v) => setRestoreOpts((o) => ({ ...o, restoreSettingsYaml: v })), label: '恢复全局设置' })),
+                        h('div', { className: 'au-subcard au-row au-between' }, h('span', { className: 'au-xs' }, '恢复已勾选 API 密钥'), h(Switch, { checked: restoreOpts.restoreCredentialRefs, onChange: (v) => setRestoreOpts((o) => ({ ...o, restoreCredentialRefs: v })), label: '恢复 API 密钥' })),
+                        h('div', { className: 'au-subcard au-row au-between' }, h('span', { className: 'au-xs' }, '锁定源机 Git 提交版本'), h(Switch, { checked: restoreOpts.pinCommits, onChange: (v) => setRestoreOpts((o) => ({ ...o, pinCommits: v })), label: '锁定源机 Git 提交' })),
+                      ),
+
+                      restorePluginRows.length > 0
+                        ? h(
+                            'div',
+                            { className: 'au-table-wrap au-scroll-table' },
+                            h(
+                              'table',
+                              { className: 'au-table' },
+                              h(
+                                'thead',
+                                null,
+                                h(
+                                  'tr',
+                                  null,
+                                  h('th', { className: 'au-table-check' }, '选'),
+                                  h('th', null, '插件名称'),
+                                  h('th', null, '运行环境'),
+                                  h('th', null, '仓库与版本'),
+                                  h('th', null, '差异状态'),
+                                ),
+                              ),
+                              h(
+                                'tbody',
+                                null,
+                                restorePluginRows.map(({ profileName, pl }) => {
+                                  const composite = `${profileName}:${pl.name}`;
+                                  const checked = restoreOpts.selectedPlugins.includes(composite);
+                                  return h(
+                                    'tr',
+                                    { key: composite },
+                                    h(
+                                      'td',
+                                      { className: 'au-table-check' },
+                                      h('input', {
+                                        type: 'checkbox',
+                                        disabled: !pl.portable || !restoreOpts.restorePlugins,
+                                        checked,
+                                        onChange: () => toggleRestorePlugin(composite),
+                                      }),
+                                    ),
+                                    h(
+                                      'td',
+                                      null,
+                                      h('div', { className: 'au-strong' }, pl.displayName || pl.name),
+                                      h('div', { className: 'au-mono au-xs au-muted' }, pl.name),
+                                    ),
+                                    h('td', null, h('span', { className: 'au-chip' }, formatProfileLabel(profileName))),
+                                    h('td', { className: 'au-mono au-xs au-muted au-break' }, pl.gitUrl ? `${shortRepoLabel(pl.gitUrl)}${pl.subdir ? ` (${pl.subdir})` : ''}${pl.commit ? ` @ ${pl.commit.slice(0, 7)}` : ''}` : (pl.spec || pl.warning || '-')),
+                                    h(
+                                      'td',
+                                      null,
+                                      h(
+                                        'div',
+                                        { className: 'au-row' },
+                                        renderDiffBadge(pl.status),
+                                        pl.isSelf ? h('span', { className: 'au-badge au-badge-subtle' }, '当前插件') : null,
+                                      ),
+                                    ),
+                                  );
+                                }),
+                              ),
+                            ),
+                          )
+                        : null,
+
+                      (restorePlan.credentialRefs || []).length > 0
+                        ? h(
+                            'div',
+                            { className: 'au-table-wrap' },
+                            h(
+                              'table',
+                              { className: 'au-table' },
+                              h(
+                                'thead',
+                                null,
+                                h(
+                                  'tr',
+                                  null,
+                                  h('th', { className: 'au-table-check' }, '选'),
+                                  h('th', null, 'API 密钥引用名'),
+                                  h('th', null, '脱敏预览'),
+                                  h('th', null, '差异状态'),
+                                ),
+                              ),
+                              h(
+                                'tbody',
+                                null,
+                                restorePlan.credentialRefs.map((ref) => h(
+                                  'tr',
+                                  { key: ref.key },
+                                  h(
+                                    'td',
+                                    { className: 'au-table-check' },
+                                    h('input', {
+                                      type: 'checkbox',
+                                      disabled: !restoreOpts.restoreCredentialRefs,
+                                      checked: restoreOpts.selectedRefKeys.includes(ref.key),
+                                      onChange: () => toggleRestoreRef(ref.key),
+                                    }),
+                                  ),
+                                  h('td', { className: 'au-mono' }, ref.key),
+                                  h('td', null, h('span', { className: 'au-chip' }, ref.masked)),
+                                  h('td', null, renderDiffBadge(ref.status)),
+                                )),
+                              ),
+                            ),
+                          )
+                        : null,
+                    ),
+
+                restoreLog
+                  ? h(TerminalBox, {
+                      title: `恢复执行日志 · 备份 ID: ${restoreLog.backupId}`,
+                      tall: true,
+                      content: [
+                        ...(restoreLog.steps || []).map((s) => `[${String(s.status || '').toUpperCase()}] (${s.profile}/${s.kind}) ${s.target} — ${s.message}`),
+                        restoreLog.restartRecommended ? '\n提示：已变更插件或配置，建议重启 DSH Web 使新插件与补丁完全生效。' : '',
+                      ].filter(Boolean).join('\n'),
+                      actions: h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => setRestoreLog(null) }, '收起'),
+                    })
+                  : null,
+              )
+            : null,
+
+          // Subtab 3: Backups & Rollback
+          envSubtab === 'backups'
+            ? (envBackups.length === 0
+              ? h('div', { className: 'au-empty' }, '暂无恢复前备份记录。每次执行一键恢复前，系统都会自动备份本机配置以便随时回滚。')
+              : h(
+                  'div',
+                  { className: 'au-table-wrap au-scroll-table' },
+                  h(
+                    'table',
+                    { className: 'au-table' },
+                    h(
+                      'thead',
+                      null,
+                      h(
+                        'tr',
+                        null,
+                        h('th', null, '备份 ID'),
+                        h('th', null, '创建时间'),
+                        h('th', null, '包含文件'),
+                        h('th', null, '操作'),
+                      ),
+                    ),
+                    h(
+                      'tbody',
+                      null,
+                      envBackups.slice(0, 12).map((bk) => h(
+                        'tr',
+                        { key: bk.id },
+                        h('td', { className: 'au-mono au-xs' }, bk.id),
+                        h('td', { className: 'au-mono au-xs au-muted' }, formatTime(bk.createdAt)),
+                        h('td', { className: 'au-xs au-muted au-break' }, `${bk.fileCount} 份：${(bk.files || []).join(', ')}`),
+                        h('td', null, h('button', { type: 'button', className: 'au-btn au-btn-xs au-btn-danger', disabled: busy, onClick: () => handleRollbackBackup(bk.id) }, '回滚到此快照')),
+                      )),
+                    ),
+                  ),
+                ))
+            : null,
+
+          // Subtab 4: New Machine 3-Step Bootstrap Guide
+          envSubtab === 'guide'
+            ? h(
+                'div',
+                { className: 'au-stack' },
                 h(
                   'div',
-                  { className: 'au-list' },
-                  envBackups.slice(0, 8).map((bk) => h(
+                  { className: 'au-step-list' },
+                  h(
                     'div',
-                    { key: bk.id, className: 'au-item' },
-                    h(
-                      'div',
-                      { className: 'au-item-main' },
-                      h('div', { className: 'au-item-name' }, bk.id),
-                      h('div', { className: 'au-sub' }, `${formatTime(bk.createdAt)} · 已备份 ${bk.fileCount} 个文件：${(bk.files || []).join(', ')}`),
-                    ),
-                    h(
-                      'div',
-                      { className: 'au-item-ops' },
-                      h('button', { type: 'button', className: 'au-btn au-btn-xs au-btn-danger', disabled: busy, onClick: () => handleRollbackBackup(bk.id) }, '回滚到此快照'),
-                    ),
-                  )),
+                    { className: 'au-step-card' },
+                    h('div', { className: 'au-row' }, h('span', { className: 'au-step-num' }, '1'), h('span', { className: 'au-strong' }, '安装 DSH 与凭据中心')),
+                    h('div', { className: 'au-xs au-muted' }, '在新电脑安装好 DSH 后，复制下方一行命令安装 @wgq/dsh-auth。'),
+                  ),
+                  h(
+                    'div',
+                    { className: 'au-step-card' },
+                    h('div', { className: 'au-row' }, h('span', { className: 'au-step-num' }, '2'), h('span', { className: 'au-strong' }, '绑定同一个私有仓库')),
+                    h('div', { className: 'au-xs au-muted' }, '无需额外登录，直接填写同一个 GitHub 私有仓库、PAT Token 与强加密口令。'),
+                  ),
+                  h(
+                    'div',
+                    { className: 'au-step-card' },
+                    h('div', { className: 'au-row' }, h('span', { className: 'au-step-num' }, '3'), h('span', { className: 'au-strong' }, '预览差异并一键恢复')),
+                    h('div', { className: 'au-xs au-muted' }, '切换到「云端拉取恢复」，确认勾选模块后一键装回全部插件、配置与 API 密钥。'),
+                  ),
                 ),
+                h(TerminalBox, {
+                  title: '新电脑引导安装命令',
+                  content: envBootstrapCmd,
+                  actions: h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => copyText(envBootstrapCmd, '引导安装命令') }, '复制命令'),
+                }),
               )
             : null,
         );
@@ -3247,13 +3341,13 @@ window.__ModuleLoader__.load({
 
       const renderSecurityTab = () => h(
         'div',
-        { className: 'au-list' },
+        { className: 'au-stack' },
         h(
           'div',
-          { className: 'au-policy-grid' },
+          { className: 'au-grid-2' },
           h(
             'form',
-            { className: 'au-card', onSubmit: savePolicy },
+            { className: 'au-card au-stack', onSubmit: savePolicy },
             h('h3', { className: 'au-card-title' }, '跨插件注入安全策略'),
             h(
               'div',
@@ -3263,50 +3357,50 @@ window.__ModuleLoader__.load({
                 type: 'number',
                 min: 0,
                 max: 1440,
-                className: 'au-input',
+                className: 'au-input au-mono',
                 value: policyDraft.autoLockMinutes,
                 onChange: (e) => setPolicyDraft((p) => ({ ...p, autoLockMinutes: Math.max(0, Number(e.target.value) || 0) })),
               }),
             ),
             h(
-              'label',
-              { className: 'au-check-row' },
-              h('input', {
-                type: 'checkbox',
+              'div',
+              { className: 'au-subcard au-row au-between' },
+              h('span', { className: 'au-xs' }, '活跃调用自动续期（定时暂停开启时生效）'),
+              h(Switch, {
                 checked: policyDraft.lockOnIdle,
-                onChange: (e) => setPolicyDraft((p) => ({ ...p, lockOnIdle: e.target.checked })),
+                onChange: (v) => setPolicyDraft((p) => ({ ...p, lockOnIdle: v })),
+                label: '活跃调用自动续期',
               }),
-              '活跃调用自动续期（仅在设置定时暂停时生效）',
             ),
             h(
-              'label',
-              { className: 'au-check-row' },
-              h('input', {
-                type: 'checkbox',
+              'div',
+              { className: 'au-subcard au-row au-between' },
+              h('span', { className: 'au-xs' }, '允许 Agent 直接请求注入机密（高风险，默认关闭）'),
+              h(Switch, {
                 checked: policyDraft.allowAgentResolve,
-                onChange: (e) => setPolicyDraft((p) => ({ ...p, allowAgentResolve: e.target.checked })),
+                onChange: (v) => setPolicyDraft((p) => ({ ...p, allowAgentResolve: v })),
+                label: '允许 Agent 直接解析机密',
               }),
-              '允许 Agent 工具直接请求注入机密（默认关闭，高风险）',
             ),
-            h('button', { type: 'submit', className: 'au-btn au-btn-primary', disabled: busy }, '保存策略'),
+            h('div', { className: 'au-actions' }, h('button', { type: 'submit', className: 'au-btn au-btn-primary', disabled: busy }, '保存策略')),
           ),
           h(
             'form',
-            { className: 'au-card', onSubmit: handleRotatePassphrase },
+            { className: 'au-card au-stack', onSubmit: handleRotatePassphrase },
             h(
               'div',
               { className: 'au-card-head' },
               h('h3', { className: 'au-card-title' }, '轮换仓库强加密口令'),
               h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => handleGeneratePassphrase('rotate') }, '随机生成'),
             ),
-            h('div', { className: 'au-sub' }, '更换新口令后将使用全新的 32 字节盐值、scrypt (N=65536) 与 AES-256-GCM 重新加密凭据库，并自动推送更新到 GitHub 私有仓库。'),
+            h('div', { className: 'au-xs au-muted' }, '更换新口令后将使用全新的 32 字节盐值、scrypt (N=65536) 与 AES-256-GCM 重新加密凭据库，并自动推送更新到 GitHub 私有仓库。'),
             h(
               'div',
               { className: 'au-field' },
               h(
-                'label',
-                { className: 'au-label' },
-                h('span', null, '新强加密口令（至少 8 位）'),
+                'div',
+                { className: 'au-label-row' },
+                h('label', { className: 'au-label' }, '新强加密口令（至少 8 位）'),
                 rotateForm.newPassphrase
                   ? h(
                       'div',
@@ -3336,17 +3430,16 @@ window.__ModuleLoader__.load({
                 onChange: (e) => setRotateForm((p) => ({ ...p, confirmPassphrase: e.target.value })),
               }),
             ),
-            h('button', { type: 'submit', className: 'au-btn', disabled: busy }, '轮换口令并重加密同步'),
+            h('div', { className: 'au-actions' }, h('button', { type: 'submit', className: 'au-btn', disabled: busy }, '轮换口令并重加密同步')),
           ),
         ),
 
-        // Legacy v1 vault migration card (only shown when old ~/.dsh-auth/vault.enc.json exists)
         legacyVault?.available
           ? h(
               'form',
-              { className: 'au-card', onSubmit: handleImportLegacyVault },
+              { className: 'au-card au-stack', onSubmit: handleImportLegacyVault },
               h('h3', { className: 'au-card-title' }, '迁移旧版主密码凭据库'),
-              h('div', { className: 'au-sub' }, `检测到本机存在旧版主密码加密文件（v${legacyVault.version || 1}，更新于 ${formatTime(legacyVault.updatedAt)}）。输入旧主密码即可一次性解密并合并导入当前 GitHub 私库中。`),
+              h('div', { className: 'au-xs au-muted' }, `检测到本机存在旧版主密码加密文件（v${legacyVault.version || 1}，更新于 ${formatTime(legacyVault.updatedAt)}）。输入旧主密码即可一次性解密并合并导入当前 GitHub 私库中。`),
               h(
                 'div',
                 { className: 'au-input-row' },
@@ -3362,10 +3455,9 @@ window.__ModuleLoader__.load({
             )
           : null,
 
-        // Audit table
         h(
           'div',
-          { className: 'au-card' },
+          { className: 'au-card au-stack' },
           h(
             'div',
             { className: 'au-card-head' },
@@ -3376,7 +3468,7 @@ window.__ModuleLoader__.load({
             ? h('div', { className: 'au-empty' }, '暂无审计日志')
             : h(
                 'div',
-                { className: 'au-table-wrap' },
+                { className: 'au-table-wrap au-scroll-table' },
                 h(
                   'table',
                   { className: 'au-table' },
@@ -3400,8 +3492,8 @@ window.__ModuleLoader__.load({
                     audit.map((row, idx) => h(
                       'tr',
                       { key: `${row.ts}-${idx}` },
-                      h('td', { className: 'au-mono' }, formatTime(row.ts)),
-                      h('td', { className: 'au-mono' }, row.action),
+                      h('td', { className: 'au-mono au-xs' }, formatTime(row.ts)),
+                      h('td', { className: 'au-mono au-xs' }, row.action),
                       h('td', null, row.consumer),
                       h('td', null, row.purpose || '-'),
                       h('td', null, row.profileName || row.profileId || '-'),
@@ -3409,8 +3501,8 @@ window.__ModuleLoader__.load({
                         'td',
                         null,
                         row.ok
-                          ? h('span', { className: 'au-pill au-pill-ok' }, '允许')
-                          : h('span', { className: 'au-pill au-pill-err' }, row.errorCode || '拒绝'),
+                          ? h('span', { className: 'au-badge au-badge-ok' }, '允许')
+                          : h('span', { className: 'au-badge au-badge-err' }, row.errorCode || '拒绝'),
                       ),
                     )),
                   ),
@@ -3421,36 +3513,37 @@ window.__ModuleLoader__.load({
 
       return h(
         'div',
-        { className: 'au-root' },
+        { className: 'au-scroll-host' },
         h(
           'div',
-          { className: 'au-wrap' },
+          { className: 'au-main' },
+          // Single-row clean topbar (@wgq/workbench-ui standard)
           h(
             'div',
-            { className: 'au-header' },
+            { className: 'au-topbar' },
             h(
               'div',
               { className: 'au-brand-box' },
-              h('div', { className: 'au-logo' }, h(ShieldSvg, { size: 22 })),
+              h('div', { className: 'au-logo' }, h(ShieldSvg, { size: 18 })),
               h(
                 'div',
                 null,
                 h('h1', { className: 'au-title' }, '凭据与鉴权中心'),
-                h('p', { className: 'au-sub' }, '免登录直入 · 配置 GitHub 私有仓库强加密同步（scrypt + AES-256-GCM）· 跨插件安全注入与环境一键恢复'),
+                h('p', { className: 'au-sub' }, 'GitHub 私库强加密同步 · 跨插件安全注入与 DSH 环境一键恢复'),
               ),
             ),
             h(
               'div',
               { className: 'au-actions' },
               status?.unlocked
-                ? h('span', { className: 'au-pill au-pill-ok' }, h('span', { className: 'au-dot au-dot-ok' }), githubSync?.ready ? `GitHub 私库已连 · ${formatRemaining(status.expiresAt, nowMs)}` : `服务运行中 · 待配置 GitHub`)
-                : h('span', { className: 'au-pill au-pill-warn' }, h('span', { className: 'au-dot au-dot-warn' }), '注入已暂停'),
+                ? h('span', { className: 'au-badge au-badge-ok' }, h('span', { className: 'au-dot-sm is-ok' }), githubSync?.ready ? '私库已连接' : '待配置私库')
+                : h('span', { className: 'au-badge au-badge-warn' }, h('span', { className: 'au-dot-sm is-warn' }), '注入已暂停'),
               status?.unlocked && githubSync?.ready
-                ? h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => handleGitHubSync('sync') }, '同步 GitHub')
+                ? h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => handleGitHubSync('sync') }, '同步 GitHub')
                 : null,
-              h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => loadOverview() }, '刷新'),
+              h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => loadOverview() }, '刷新'),
               status?.unlocked
-                ? h('button', { type: 'button', className: 'au-btn au-btn-danger', disabled: busy, onClick: handleLock }, '暂停注入')
+                ? h('button', { type: 'button', className: 'au-btn au-btn-xs au-btn-danger', disabled: busy, onClick: handleLock }, '暂停注入')
                 : null,
             ),
           ),
@@ -3460,8 +3553,8 @@ window.__ModuleLoader__.load({
             : (!status?.unlocked
               ? renderPausedCard()
               : h(
-                  React.Fragment,
-                  null,
+                  'div',
+                  { className: 'au-root' },
                   !githubSync?.ready
                     ? h(
                         'div',
@@ -3469,55 +3562,84 @@ window.__ModuleLoader__.load({
                         h(
                           'div',
                           { className: 'au-banner-text' },
-                          h('div', { className: 'au-banner-title' }, '只需配置好 GitHub 私有仓库、Token 与加密口令即可启用云端强加密同步'),
-                          h('div', { className: 'au-sub' }, '无需任何额外账号登录。配置私有仓库后，您的所有 SSH 服务器、通用账号与 DSH 环境快照都会自动强加密保存在私有 GitHub 仓库中。'),
+                          h('div', { className: 'au-banner-title' }, '配置 GitHub 私有仓库、Token 与加密口令即可启用云端强加密同步'),
+                          h('div', { className: 'au-sub' }, '无需额外登录，SSH 服务器、通用账号与 DSH 环境快照均自动强加密存入私库。'),
                         ),
                         tab !== 'github'
-                          ? h('button', { type: 'button', className: 'au-btn au-btn-primary au-btn-xs', onClick: () => setTab('github') }, '前往配置 GitHub 私库')
+                          ? h('button', { type: 'button', className: 'au-btn au-btn-primary au-btn-xs', onClick: () => setTab('github') }, '前往配置')
                           : null,
                       )
                     : null,
+
+                  // 4-Card Operational Overview Hero Strip (@wgq/workbench-ui standard)
                   h(
                     'div',
-                    { className: 'au-stats' },
+                    { className: 'au-hero-grid' },
                     h(
                       'div',
-                      { className: 'au-stat' },
-                      h('div', { className: 'au-stat-label' }, h('span', { className: `au-dot ${githubSync?.ready ? 'au-dot-ok' : 'au-dot-warn'}` }), 'GitHub 私库存储'),
-                      h('div', { className: 'au-stat-val' }, githubSync?.ready ? `${githubSync.owner}/${githubSync.repo}` : '待配置'),
-                      h('div', { className: 'au-stat-sub' }, githubSync?.ready ? `AES-256-GCM · rev ${githubSync.remoteRevision}` : '填写私库、Token 与口令即可启用'),
+                      { className: 'au-hero-card au-hero-clickable', onClick: () => setTab('github'), title: githubSync?.repoUrl || '' },
+                      h(
+                        'div',
+                        { className: 'au-hero-top' },
+                        h('span', { className: 'au-hero-label' }, 'GitHub 私库存储'),
+                        h('span', { className: `au-dot ${githubSync?.ready ? 'is-ok is-pulse' : 'is-warn'}` }),
+                      ),
+                      h('div', { className: 'au-hero-val au-mono' }, githubSync?.ready ? githubSync.repo : '待配置'),
+                      h('div', { className: 'au-hero-sub' }, githubSync?.ready ? `${githubSync.owner} · rev ${githubSync.remoteRevision}` : '填写私库、Token 与口令即可启用'),
                     ),
                     h(
                       'div',
-                      { className: 'au-stat' },
-                      h('div', { className: 'au-stat-label' }, h('span', { className: 'au-dot au-dot-ok' }), '跨插件注入服务'),
-                      h('div', { className: 'au-stat-val' }, '运行中'),
-                      h('div', { className: 'au-stat-sub' }, `${formatRemaining(status.expiresAt, nowMs)} · wgqAuth v1`),
+                      { className: 'au-hero-card au-hero-clickable', onClick: () => setTab('security') },
+                      h(
+                        'div',
+                        { className: 'au-hero-top' },
+                        h('span', { className: 'au-hero-label' }, '跨插件注入服务'),
+                        h('span', { className: 'au-dot is-ok is-pulse' }),
+                      ),
+                      h('div', { className: 'au-hero-val' }, '运行中'),
+                      h('div', { className: 'au-hero-sub' }, `${formatRemaining(status.expiresAt, nowMs)} · wgqAuth v1`),
                     ),
                     h(
                       'div',
-                      { className: 'au-stat' },
-                      h('div', { className: 'au-stat-label' }, 'SSH 云服务器'),
-                      h('div', { className: 'au-stat-val' }, `${sshHosts.length} 台`),
-                      h('div', { className: 'au-stat-sub' }, `最近测试通过 ${testedOkCount} 台`),
+                      { className: 'au-hero-card au-hero-clickable', onClick: () => setTab('ssh') },
+                      h(
+                        'div',
+                        { className: 'au-hero-top' },
+                        h('span', { className: 'au-hero-label' }, 'SSH 云服务器'),
+                        h('span', { className: `au-badge ${testedOkCount > 0 ? 'au-badge-ok' : 'au-badge-subtle'}` }, `连通 ${testedOkCount}/${sshHosts.length}`),
+                      ),
+                      h('div', { className: 'au-hero-val au-mono' }, `${sshHosts.length} 台`),
+                      h('div', { className: 'au-hero-sub' }, `已备份 ${sshKeys.length} 把私钥 · 点击管理与恢复`),
                     ),
                     h(
                       'div',
-                      { className: 'au-stat' },
-                      h('div', { className: 'au-stat-label' }, '通用账号条目'),
-                      h('div', { className: 'au-stat-val' }, `${accounts.length} 个`),
-                      h('div', { className: 'au-stat-sub' }, status.policy?.allowAgentResolve ? '已放行 Agent 解析' : 'Agent 解析已拦截'),
+                      { className: 'au-hero-card au-hero-clickable', onClick: () => setTab('accounts') },
+                      h(
+                        'div',
+                        { className: 'au-hero-top' },
+                        h('span', { className: 'au-hero-label' }, '通用账号条目'),
+                        h('span', { className: `au-badge ${status.policy?.allowAgentResolve ? 'au-badge-warn' : 'au-badge-subtle'}` }, status.policy?.allowAgentResolve ? 'Agent 放行' : 'Agent 拦截'),
+                      ),
+                      h('div', { className: 'au-hero-val au-mono' }, `${accounts.length} 个`),
+                      h('div', { className: 'au-hero-sub' }, '多服务按登录字段自动匹配'),
                     ),
                   ),
+
+                  // Segmented Pill Navigation (@wgq/workbench-ui standard)
                   h(
                     'div',
-                    { className: 'au-tabs' },
-                    h('button', { type: 'button', className: `au-tab ${tab === 'ssh' ? 'au-tab-active' : ''}`, onClick: () => setTab('ssh') }, `SSH 服务器 (${sshHosts.length})`),
-                    h('button', { type: 'button', className: `au-tab ${tab === 'accounts' ? 'au-tab-active' : ''}`, onClick: () => setTab('accounts') }, `通用账号 (${accounts.length})`),
-                    h('button', { type: 'button', className: `au-tab ${tab === 'github' ? 'au-tab-active' : ''}`, onClick: () => setTab('github') }, githubSync?.ready ? 'GitHub 私库同步 ✓' : 'GitHub 私库同步'),
-                    h('button', { type: 'button', className: `au-tab ${tab === 'env' ? 'au-tab-active' : ''}`, onClick: () => setTab('env') }, '环境一键恢复'),
-                    h('button', { type: 'button', className: `au-tab ${tab === 'security' ? 'au-tab-active' : ''}`, onClick: () => setTab('security') }, '安全与审计'),
+                    { className: 'au-topbar' },
+                    h(
+                      'div',
+                      { className: 'au-seg-tabs', role: 'tablist' },
+                      h('button', { type: 'button', role: 'tab', className: `au-seg-tab${tab === 'ssh' ? ' is-active' : ''}`, onClick: () => setTab('ssh') }, 'SSH 服务器', h('span', { className: 'au-pill' }, String(sshHosts.length))),
+                      h('button', { type: 'button', role: 'tab', className: `au-seg-tab${tab === 'accounts' ? ' is-active' : ''}`, onClick: () => setTab('accounts') }, '通用账号', h('span', { className: 'au-pill' }, String(accounts.length))),
+                      h('button', { type: 'button', role: 'tab', className: `au-seg-tab${tab === 'github' ? ' is-active' : ''}`, onClick: () => setTab('github') }, githubSync?.ready ? 'GitHub 私库同步 ✓' : 'GitHub 私库同步'),
+                      h('button', { type: 'button', role: 'tab', className: `au-seg-tab${tab === 'env' ? ' is-active' : ''}`, onClick: () => setTab('env') }, '环境一键恢复'),
+                      h('button', { type: 'button', role: 'tab', className: `au-seg-tab${tab === 'security' ? ' is-active' : ''}`, onClick: () => setTab('security') }, '安全与审计'),
+                    ),
                   ),
+
                   tab === 'ssh' ? renderSshTab() : null,
                   tab === 'accounts' ? renderAccountsTab() : null,
                   tab === 'github' ? renderGitHubTab() : null,
@@ -3533,19 +3655,19 @@ window.__ModuleLoader__.load({
               { className: 'au-modal-mask', onClick: (e) => { if (e.target === e.currentTarget) setSshModal(null); } },
               h(
                 'form',
-                { className: 'au-modal', onSubmit: saveSshHost },
+                { className: 'au-modal is-wide', onSubmit: saveSshHost },
                 h(
                   'div',
                   { className: 'au-modal-head' },
                   h('h3', { className: 'au-card-title' }, sshModal.id ? '编辑 SSH 服务器' : '新增 SSH 服务器'),
-                  h('button', { type: 'button', className: 'au-btn au-btn-xs', onClick: () => setSshModal(null) }, '关闭'),
+                  h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => setSshModal(null) }, '关闭'),
                 ),
                 h(
                   'div',
-                  { className: 'au-modal-body' },
+                  { className: 'au-modal-body au-stack' },
                   h(
                     'div',
-                    { className: 'au-form-grid' },
+                    { className: 'au-grid-2' },
                     h(
                       'div',
                       { className: 'au-field' },
@@ -3556,27 +3678,27 @@ window.__ModuleLoader__.load({
                       'div',
                       { className: 'au-field' },
                       h('label', { className: 'au-label' }, '服务器 IP / 域名 *'),
-                      h('input', { className: 'au-input', required: true, placeholder: '1.2.3.4 或 example.com', value: sshModal.host, onChange: (e) => setSshModal((m) => ({ ...m, host: e.target.value })) }),
+                      h('input', { className: 'au-input au-mono', required: true, placeholder: '1.2.3.4 或 example.com', value: sshModal.host, onChange: (e) => setSshModal((m) => ({ ...m, host: e.target.value })) }),
                     ),
                     h(
                       'div',
                       { className: 'au-field' },
                       h('label', { className: 'au-label' }, 'SSH 端口'),
-                      h('input', { className: 'au-input', type: 'number', min: 1, max: 65535, value: sshModal.port, onChange: (e) => setSshModal((m) => ({ ...m, port: e.target.value })) }),
+                      h('input', { className: 'au-input au-mono', type: 'number', min: 1, max: 65535, value: sshModal.port, onChange: (e) => setSshModal((m) => ({ ...m, port: e.target.value })) }),
                     ),
                     h(
                       'div',
                       { className: 'au-field' },
                       h('label', { className: 'au-label' }, 'SSH 用户名'),
-                      h('input', { className: 'au-input', placeholder: 'root', value: sshModal.user, onChange: (e) => setSshModal((m) => ({ ...m, user: e.target.value })) }),
+                      h('input', { className: 'au-input au-mono', placeholder: 'root', value: sshModal.user, onChange: (e) => setSshModal((m) => ({ ...m, user: e.target.value })) }),
                     ),
                     h(
                       'div',
                       { className: 'au-field' },
                       h(
-                        'label',
-                        { className: 'au-label' },
-                        h('span', null, sshModal.hasPassword ? 'SSH 密码（已保存，留空不变）' : 'SSH 密码（可选）'),
+                        'div',
+                        { className: 'au-label-row' },
+                        h('label', { className: 'au-label' }, sshModal.hasPassword ? 'SSH 密码（已保存，留空不变）' : 'SSH 密码（可选）'),
                         sshModal.hasPassword
                           ? h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: sshModal.clearPassword, onChange: (e) => setSshModal((m) => ({ ...m, clearPassword: e.target.checked })) }), '清空')
                           : null,
@@ -3587,28 +3709,31 @@ window.__ModuleLoader__.load({
                       'div',
                       { className: 'au-field' },
                       h('label', { className: 'au-label' }, '本地私钥路径（可选）'),
-                      h('input', { className: 'au-input', placeholder: '~/.ssh/id_ed25519', value: sshModal.keyPath, onChange: (e) => setSshModal((m) => ({ ...m, keyPath: e.target.value })) }),
+                      h('input', { className: 'au-input au-mono', placeholder: '~/.ssh/id_ed25519', value: sshModal.keyPath, onChange: (e) => setSshModal((m) => ({ ...m, keyPath: e.target.value })) }),
+                      sshModal.keyPath
+                        ? h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: Boolean(sshModal.captureKeyFromPath), onChange: (e) => setSshModal((m) => ({ ...m, captureKeyFromPath: e.target.checked })) }), '保存时从本机路径读入私钥内容强加密云同步')
+                        : null,
                     ),
                     h(
                       'div',
                       { className: 'au-field au-field-full' },
                       h(
-                        'label',
-                        { className: 'au-label' },
-                        h('span', null, sshModal.hasPrivateKey ? '托管私钥 PEM 内容（已加密保存，留空不变）' : '托管私钥 PEM 内容（可选，直接强加密存入私库）'),
+                        'div',
+                        { className: 'au-label-row' },
+                        h('label', { className: 'au-label' }, sshModal.hasPrivateKey ? '托管私钥 PEM 内容（已加密保存，留空不变）' : '托管私钥 PEM 内容（可选，直接强加密存入私库）'),
                         sshModal.hasPrivateKey
                           ? h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: sshModal.clearPrivateKey, onChange: (e) => setSshModal((m) => ({ ...m, clearPrivateKey: e.target.checked })) }), '清空')
                           : null,
                       ),
-                      h('textarea', { className: 'au-textarea', placeholder: '-----BEGIN OPENSSH PRIVATE KEY-----', value: sshModal.privateKey, onChange: (e) => setSshModal((m) => ({ ...m, privateKey: e.target.value })) }),
+                      h('textarea', { className: 'au-textarea au-mono', rows: 4, placeholder: '-----BEGIN OPENSSH PRIVATE KEY-----', value: sshModal.privateKey, onChange: (e) => setSshModal((m) => ({ ...m, privateKey: e.target.value })) }),
                     ),
                     h(
                       'div',
                       { className: 'au-field' },
                       h(
-                        'label',
-                        { className: 'au-label' },
-                        h('span', null, sshModal.hasPassphrase ? '私钥口令（已保存）' : '私钥口令（可选）'),
+                        'div',
+                        { className: 'au-label-row' },
+                        h('label', { className: 'au-label' }, sshModal.hasPassphrase ? '私钥口令（已保存）' : '私钥口令（可选）'),
                         sshModal.hasPassphrase
                           ? h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: sshModal.clearPassphrase, onChange: (e) => setSshModal((m) => ({ ...m, clearPassphrase: e.target.checked })) }), '清空')
                           : null,
@@ -3619,9 +3744,9 @@ window.__ModuleLoader__.load({
                       'div',
                       { className: 'au-field' },
                       h(
-                        'label',
-                        { className: 'au-label' },
-                        h('span', null, sshModal.hasSudoPassword ? 'Sudo 密码（已保存）' : 'Sudo 密码（可选）'),
+                        'div',
+                        { className: 'au-label-row' },
+                        h('label', { className: 'au-label' }, sshModal.hasSudoPassword ? 'Sudo 密码（已保存）' : 'Sudo 密码（可选）'),
                         sshModal.hasSudoPassword
                           ? h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: sshModal.clearSudoPassword, onChange: (e) => setSshModal((m) => ({ ...m, clearSudoPassword: e.target.checked })) }), '清空')
                           : null,
@@ -3638,7 +3763,7 @@ window.__ModuleLoader__.load({
                       'div',
                       { className: 'au-field' },
                       h('label', { className: 'au-label' }, '允许消费插件白名单（留空表示全部开放）'),
-                      h('input', { className: 'au-input', placeholder: '@wgq/dsh-rustdesk, dsh-frpdeck', value: sshModal.allowedConsumers, onChange: (e) => setSshModal((m) => ({ ...m, allowedConsumers: e.target.value })) }),
+                      h('input', { className: 'au-input au-mono', placeholder: '@wgq/dsh-rustdesk, dsh-frpdeck', value: sshModal.allowedConsumers, onChange: (e) => setSshModal((m) => ({ ...m, allowedConsumers: e.target.value })) }),
                     ),
                     h(
                       'div',
@@ -3649,18 +3774,18 @@ window.__ModuleLoader__.load({
                   ),
                   h(
                     'div',
-                    { className: 'au-pills-row' },
+                    { className: 'au-row' },
                     h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: sshModal.useAgent, onChange: (e) => setSshModal((m) => ({ ...m, useAgent: e.target.checked })) }), '允许本机 SSH Agent'),
                     h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: sshModal.isDefault, onChange: (e) => setSshModal((m) => ({ ...m, isDefault: e.target.checked })) }), '设为默认 SSH 服务器'),
                     h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: sshModal.insecureIgnoreHostKey, onChange: (e) => setSshModal((m) => ({ ...m, insecureIgnoreHostKey: e.target.checked })) }), '忽略主机指纹变更检查'),
                   ),
-                ),
-                h(
-                  'div',
-                  { className: 'au-modal-foot' },
-                  h('button', { type: 'button', className: 'au-btn', disabled: busy || !sshModal.host, onClick: probeDraftSsh }, '先测连通性'),
-                  h('button', { type: 'button', className: 'au-btn', onClick: () => setSshModal(null) }, '取消'),
-                  h('button', { type: 'submit', className: 'au-btn au-btn-primary', disabled: busy }, busy ? '保存中...' : '保存'),
+                  h(
+                    'div',
+                    { className: 'au-modal-foot' },
+                    h('button', { type: 'button', className: 'au-btn', disabled: busy || !sshModal.host, onClick: probeDraftSsh }, '先测连通性'),
+                    h('button', { type: 'button', className: 'au-btn', onClick: () => setSshModal(null) }, '取消'),
+                    h('button', { type: 'submit', className: 'au-btn au-btn-primary', disabled: busy }, busy ? '保存中...' : '保存'),
+                  ),
                 ),
               ),
             )
@@ -3678,17 +3803,17 @@ window.__ModuleLoader__.load({
                   'div',
                   { className: 'au-modal-head' },
                   h('h3', { className: 'au-card-title' }, '从本地 ~/.ssh/config 导入主机'),
-                  h('button', { type: 'button', className: 'au-btn au-btn-xs', onClick: () => setImportModal(null) }, '关闭'),
+                  h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => setImportModal(null) }, '关闭'),
                 ),
                 h(
                   'div',
-                  { className: 'au-modal-body' },
-                  h('div', { className: 'au-mono' }, importModal.configPath),
+                  { className: 'au-modal-body au-stack' },
+                  h('div', { className: 'au-mono au-xs au-muted' }, importModal.configPath),
                   !importModal.exists || importModal.candidates.length === 0
                     ? h('div', { className: 'au-empty' }, '未在本地 SSH 配置文件中发现具体主机别名。')
                     : h(
                         'div',
-                        { className: 'au-list' },
+                        { className: 'au-stack' },
                         importModal.candidates.map((c, idx) => h(
                           'label',
                           { key: `${c.name}-${idx}`, className: 'au-item' },
@@ -3704,17 +3829,227 @@ window.__ModuleLoader__.load({
                               })),
                             }),
                             h('strong', null, c.name),
-                            h('span', { className: 'au-mono' }, `${c.user}@${c.host}:${c.port}`),
+                            h('span', { className: 'au-mono au-xs au-muted' }, `${c.user}@${c.host}:${c.port}`),
                           ),
-                          c.keyPath ? h('span', { className: 'au-pill' }, c.keyPath) : null,
+                          c.keyPath
+                            ? h('span', { className: c.keyExists ? 'au-badge au-badge-purple' : 'au-chip' }, c.keyExists ? `${c.keyFilename || c.keyPath} (可加密备份)` : c.keyPath)
+                            : null,
                         )),
                       ),
+                  importModal.candidates.some((c) => c.keyExists)
+                    ? h(
+                        'div',
+                        { className: 'au-subcard au-stack' },
+                        h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: Boolean(importModal.importKeyContent), onChange: (e) => setImportModal((m) => ({ ...m, importKeyContent: e.target.checked })) }), '同时把引用的本机私钥内容加密入库（换电脑后依然可用）'),
+                        importModal.importKeyContent
+                          ? h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: Boolean(importModal.backupKeysToKeyring), onChange: (e) => setImportModal((m) => ({ ...m, backupKeysToKeyring: e.target.checked })) }), '并同步写入「SSH 私钥备份」清单以便一键恢复到 ~/.ssh/')
+                          : null,
+                      )
+                    : null,
+                  h(
+                    'div',
+                    { className: 'au-modal-foot' },
+                    h('button', { type: 'button', className: 'au-btn', onClick: () => setImportModal(null) }, '取消'),
+                    h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy || !importModal.candidates.length, onClick: confirmImportSshConfig }, '确认导入选中项'),
+                  ),
+                ),
+              ),
+            )
+          : null,
+
+        // Discover Local ~/.ssh Keys Modal
+        discoverKeysModal
+          ? h(
+              'div',
+              { className: 'au-modal-mask', onClick: (e) => { if (e.target === e.currentTarget) setDiscoverKeysModal(null); } },
+              h(
+                'div',
+                { className: 'au-modal is-wide' },
+                h(
+                  'div',
+                  { className: 'au-modal-head' },
+                  h('h3', { className: 'au-card-title' }, '扫描本机 ~/.ssh/ 私钥并加密备份'),
+                  h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => setDiscoverKeysModal(null) }, '关闭'),
                 ),
                 h(
                   'div',
-                  { className: 'au-modal-foot' },
-                  h('button', { type: 'button', className: 'au-btn', onClick: () => setImportModal(null) }, '取消'),
-                  h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy || !importModal.candidates.length, onClick: confirmImportSshConfig }, '确认导入选中项'),
+                  { className: 'au-modal-body au-stack' },
+                  h('div', { className: 'au-mono au-xs au-muted' }, discoverKeysModal.sshDir),
+                  !discoverKeysModal.exists || discoverKeysModal.keys.length === 0
+                    ? h('div', { className: 'au-empty' }, '未在本机 ~/.ssh/ 目录中发现有效私钥文件。')
+                    : h(
+                        'div',
+                        { className: 'au-stack' },
+                        discoverKeysModal.keys.map((k, idx) => h(
+                          'div',
+                          { key: k.filename, className: 'au-item' },
+                          h(
+                            'div',
+                            { className: 'au-item-main' },
+                            h(
+                              'label',
+                              { className: 'au-check-row' },
+                              h('input', {
+                                type: 'checkbox',
+                                checked: Boolean(k.selected),
+                                onChange: (e) => setDiscoverKeysModal((m) => ({
+                                  ...m,
+                                  keys: m.keys.map((x, i) => (i === idx ? { ...x, selected: e.target.checked } : x)),
+                                })),
+                              }),
+                              h('strong', { className: 'au-mono' }, k.filename),
+                              k.keyType ? h('span', { className: 'au-badge au-badge-info' }, k.bits ? `${k.keyType} ${k.bits}` : k.keyType) : null,
+                              k.alreadyBackedUp ? h('span', { className: 'au-badge au-badge-ok' }, '已备份') : h('span', { className: 'au-badge au-badge-warn' }, '未备份'),
+                              k.encrypted ? h('span', { className: 'au-badge au-badge-purple' }, '带口令') : null,
+                            ),
+                            h('div', { className: 'au-mono au-xs au-muted au-break' }, `${k.fingerprint}${k.mode ? ` · 权限 ${k.mode}` : ''}${k.hasPublicKey ? ' · 含 .pub' : ''}`),
+                            k.selected && k.encrypted
+                              ? h('input', {
+                                  type: 'password',
+                                  className: 'au-input',
+                                  placeholder: '可选：顺带加密保存此私钥口令',
+                                  value: k.passphrase || '',
+                                  onChange: (e) => setDiscoverKeysModal((m) => ({
+                                    ...m,
+                                    keys: m.keys.map((x, i) => (i === idx ? { ...x, passphrase: e.target.value } : x)),
+                                  })),
+                                })
+                              : null,
+                          ),
+                        )),
+                      ),
+                  h(
+                    'div',
+                    { className: 'au-modal-foot' },
+                    h('button', { type: 'button', className: 'au-btn', onClick: () => setDiscoverKeysModal(null) }, '取消'),
+                    h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy || !discoverKeysModal.keys.some((k) => k.selected), onClick: confirmImportLocalKeys }, busy ? '加密备份中...' : '强加密备份选中私钥'),
+                  ),
+                ),
+              ),
+            )
+          : null,
+
+        // Manual Add/Edit SSH Key Modal
+        sshKeyModal
+          ? h(
+              'div',
+              { className: 'au-modal-mask', onClick: (e) => { if (e.target === e.currentTarget) setSshKeyModal(null); } },
+              h(
+                'form',
+                { className: 'au-modal is-wide', onSubmit: saveSshKey },
+                h(
+                  'div',
+                  { className: 'au-modal-head' },
+                  h('h3', { className: 'au-card-title' }, sshKeyModal.id ? '编辑 SSH 私钥备份' : '手动录入 SSH 私钥备份'),
+                  h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => setSshKeyModal(null) }, '关闭'),
+                ),
+                h(
+                  'div',
+                  { className: 'au-modal-body au-stack' },
+                  h(
+                    'div',
+                    { className: 'au-grid-2' },
+                    h(
+                      'div',
+                      { className: 'au-field' },
+                      h('label', { className: 'au-label' }, '显示名称'),
+                      h('input', { className: 'au-input', placeholder: '如：主力机通用 Ed25519 私钥', value: sshKeyModal.name, onChange: (e) => setSshKeyModal((m) => ({ ...m, name: e.target.value })) }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-field' },
+                      h('label', { className: 'au-label' }, '恢复文件名（位于 ~/.ssh/ 下）*'),
+                      h('input', { className: 'au-input au-mono', required: true, placeholder: 'id_ed25519', value: sshKeyModal.filename, onChange: (e) => setSshKeyModal((m) => ({ ...m, filename: e.target.value })) }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-field au-field-full' },
+                      h('label', { className: 'au-label' }, sshKeyModal.hasPrivateKey ? '私钥 PEM 内容（已加密保存，留空保持不变）' : '私钥 PEM 内容 *'),
+                      h('textarea', { className: 'au-textarea au-mono', rows: 5, required: !sshKeyModal.hasPrivateKey, placeholder: '-----BEGIN OPENSSH PRIVATE KEY-----', value: sshKeyModal.privateKey, onChange: (e) => setSshKeyModal((m) => ({ ...m, privateKey: e.target.value })) }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-field au-field-full' },
+                      h('label', { className: 'au-label' }, '配套 .pub 公钥（可选，未加密私钥会自动派生）'),
+                      h('input', { className: 'au-input au-mono', placeholder: 'ssh-ed25519 AAAA...', value: sshKeyModal.publicKey, onChange: (e) => setSshKeyModal((m) => ({ ...m, publicKey: e.target.value })) }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-field' },
+                      h(
+                        'div',
+                        { className: 'au-label-row' },
+                        h('label', { className: 'au-label' }, sshKeyModal.hasPassphrase ? '私钥口令（已保存）' : '私钥口令（可选）'),
+                        sshKeyModal.hasPassphrase
+                          ? h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: sshKeyModal.clearPassphrase, onChange: (e) => setSshKeyModal((m) => ({ ...m, clearPassphrase: e.target.checked })) }), '清空')
+                          : null,
+                      ),
+                      h('input', { type: 'password', className: 'au-input', value: sshKeyModal.passphrase, onChange: (e) => setSshKeyModal((m) => ({ ...m, passphrase: e.target.value })) }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-field' },
+                      h('label', { className: 'au-label' }, '标签（逗号分隔）'),
+                      h('input', { className: 'au-input', placeholder: 'personal, aliyun, backup', value: sshKeyModal.tags, onChange: (e) => setSshKeyModal((m) => ({ ...m, tags: e.target.value })) }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-field au-field-full' },
+                      h('label', { className: 'au-label' }, '备注'),
+                      h('input', { className: 'au-input', placeholder: '用途说明...', value: sshKeyModal.note, onChange: (e) => setSshKeyModal((m) => ({ ...m, note: e.target.value })) }),
+                    ),
+                  ),
+                  h(
+                    'div',
+                    { className: 'au-modal-foot' },
+                    h('button', { type: 'button', className: 'au-btn', onClick: () => setSshKeyModal(null) }, '取消'),
+                    h('button', { type: 'submit', className: 'au-btn au-btn-primary', disabled: busy }, busy ? '保存中...' : '加密保存并同步'),
+                  ),
+                ),
+              ),
+            )
+          : null,
+
+        // Restore SSH Key to ~/.ssh Modal
+        restoreKeyModal
+          ? h(
+              'div',
+              { className: 'au-modal-mask', onClick: (e) => { if (e.target === e.currentTarget) setRestoreKeyModal(null); } },
+              h(
+                'div',
+                { className: 'au-modal' },
+                h(
+                  'div',
+                  { className: 'au-modal-head' },
+                  h('h3', { className: 'au-card-title' }, `恢复私钥到本机 ~/.ssh/ · ${restoreKeyModal.title}`),
+                  h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => setRestoreKeyModal(null) }, '关闭'),
+                ),
+                h(
+                  'div',
+                  { className: 'au-modal-body au-stack' },
+                  h('div', { className: 'au-subcard au-xs au-muted' }, '仅允许写入本机 ~/.ssh/ 目录并强制设置 0600 权限；若目标文件名已存在且内容不同，默认拒绝覆盖。'),
+                  h(
+                    'div',
+                    { className: 'au-field' },
+                    h('label', { className: 'au-label' }, '目标文件名（位于 ~/.ssh/ 下）*'),
+                    h('input', { className: 'au-input au-mono', value: restoreKeyModal.filename, onChange: (e) => setRestoreKeyModal((m) => ({ ...m, filename: e.target.value, conflictMsg: '' })) }),
+                  ),
+                  h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: Boolean(restoreKeyModal.writePublicKey), onChange: (e) => setRestoreKeyModal((m) => ({ ...m, writePublicKey: e.target.checked })) }), '同时写入配套 .pub 公钥（0644）'),
+                  restoreKeyModal.conflictMsg
+                    ? h(
+                        'div',
+                        { className: 'au-banner au-banner-warn' },
+                        h('div', { className: 'au-banner-text' }, h('div', { className: 'au-banner-title' }, '检测到同名不同私钥'), h('div', { className: 'au-sub' }, restoreKeyModal.conflictMsg)),
+                      )
+                    : null,
+                  h(
+                    'div',
+                    { className: 'au-modal-foot' },
+                    h('button', { type: 'button', className: 'au-btn', onClick: () => setRestoreKeyModal(null) }, '取消'),
+                    restoreKeyModal.conflictMsg
+                      ? h('button', { type: 'button', className: 'au-btn au-btn-danger', disabled: busy || !restoreKeyModal.filename.trim(), onClick: () => confirmRestoreKey('backup-overwrite') }, busy ? '恢复中...' : '备份旧文件并覆盖写入')
+                      : h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy || !restoreKeyModal.filename.trim(), onClick: () => confirmRestoreKey('safe') }, busy ? '恢复中...' : '安全恢复到 ~/.ssh/'),
+                  ),
                 ),
               ),
             )
@@ -3727,19 +4062,19 @@ window.__ModuleLoader__.load({
               { className: 'au-modal-mask', onClick: (e) => { if (e.target === e.currentTarget) setAccModal(null); } },
               h(
                 'form',
-                { className: 'au-modal', onSubmit: saveAccount },
+                { className: 'au-modal is-wide', onSubmit: saveAccount },
                 h(
                   'div',
                   { className: 'au-modal-head' },
                   h('h3', { className: 'au-card-title' }, accModal.id ? '编辑通用账号' : '新增通用账号'),
-                  h('button', { type: 'button', className: 'au-btn au-btn-xs', onClick: () => setAccModal(null) }, '关闭'),
+                  h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => setAccModal(null) }, '关闭'),
                 ),
                 h(
                   'div',
-                  { className: 'au-modal-body' },
+                  { className: 'au-modal-body au-stack' },
                   h(
                     'div',
-                    { className: 'au-form-grid' },
+                    { className: 'au-grid-2' },
                     h(
                       'div',
                       { className: 'au-field' },
@@ -3762,14 +4097,14 @@ window.__ModuleLoader__.load({
                           'div',
                           { className: 'au-field au-field-full' },
                           h('label', { className: 'au-label' }, '自定义服务标识（小写字母/数字/-）'),
-                          h('input', { className: 'au-input', placeholder: 'my-service', value: accModal.customService, onChange: (e) => setAccModal((m) => ({ ...m, customService: e.target.value })) }),
+                          h('input', { className: 'au-input au-mono', placeholder: 'my-service', value: accModal.customService, onChange: (e) => setAccModal((m) => ({ ...m, customService: e.target.value })) }),
                         )
                       : null,
                     h(
                       'div',
                       { className: 'au-field au-field-full' },
                       h('label', { className: 'au-label' }, '服务端地址 / Endpoint（可选，如 http://1.2.3.4:21114）'),
-                      h('input', { className: 'au-input', placeholder: 'http://1.2.3.4:21114 或域名', value: accModal.endpoint, onChange: (e) => setAccModal((m) => ({ ...m, endpoint: e.target.value })) }),
+                      h('input', { className: 'au-input au-mono', placeholder: 'http://1.2.3.4:21114 或域名', value: accModal.endpoint, onChange: (e) => setAccModal((m) => ({ ...m, endpoint: e.target.value })) }),
                     ),
                     h(
                       'div',
@@ -3781,9 +4116,9 @@ window.__ModuleLoader__.load({
                       'div',
                       { className: 'au-field' },
                       h(
-                        'label',
-                        { className: 'au-label' },
-                        h('span', null, accModal.hasPassword ? '登录密码（已保存，留空不变）' : '登录密码（可选）'),
+                        'div',
+                        { className: 'au-label-row' },
+                        h('label', { className: 'au-label' }, accModal.hasPassword ? '登录密码（已保存，留空不变）' : '登录密码（可选）'),
                         accModal.hasPassword
                           ? h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: accModal.clearPassword, onChange: (e) => setAccModal((m) => ({ ...m, clearPassword: e.target.checked })) }), '清空')
                           : null,
@@ -3794,9 +4129,9 @@ window.__ModuleLoader__.load({
                       'div',
                       { className: 'au-field au-field-full' },
                       h(
-                        'label',
-                        { className: 'au-label' },
-                        h('span', null, accModal.hasToken ? 'Token / API Key（已保存，留空不变）' : 'Token / API Key（可选）'),
+                        'div',
+                        { className: 'au-label-row' },
+                        h('label', { className: 'au-label' }, accModal.hasToken ? 'Token / API Key（已保存，留空不变）' : 'Token / API Key（可选）'),
                         accModal.hasToken
                           ? h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: accModal.clearToken, onChange: (e) => setAccModal((m) => ({ ...m, clearToken: e.target.checked })) }), '清空')
                           : null,
@@ -3813,7 +4148,7 @@ window.__ModuleLoader__.load({
                       'div',
                       { className: 'au-field' },
                       h('label', { className: 'au-label' }, '允许消费插件白名单（留空开放）'),
-                      h('input', { className: 'au-input', placeholder: '@wgq/dsh-rustdesk, dsh-frpdeck', value: accModal.allowedConsumers, onChange: (e) => setAccModal((m) => ({ ...m, allowedConsumers: e.target.value })) }),
+                      h('input', { className: 'au-input au-mono', placeholder: '@wgq/dsh-rustdesk, dsh-frpdeck', value: accModal.allowedConsumers, onChange: (e) => setAccModal((m) => ({ ...m, allowedConsumers: e.target.value })) }),
                     ),
                     h(
                       'div',
@@ -3828,23 +4163,23 @@ window.__ModuleLoader__.load({
                     h('input', { type: 'checkbox', checked: accModal.isDefault, onChange: (e) => setAccModal((m) => ({ ...m, isDefault: e.target.checked })) }),
                     '设为该服务类型的默认账号',
                   ),
-                ),
-                h(
-                  'div',
-                  { className: 'au-modal-foot' },
-                  h('button', { type: 'button', className: 'au-btn', onClick: () => setAccModal(null) }, '取消'),
-                  h('button', { type: 'submit', className: 'au-btn au-btn-primary', disabled: busy }, busy ? '保存中...' : '保存'),
+                  h(
+                    'div',
+                    { className: 'au-modal-foot' },
+                    h('button', { type: 'button', className: 'au-btn', onClick: () => setAccModal(null) }, '取消'),
+                    h('button', { type: 'submit', className: 'au-btn au-btn-primary', disabled: busy }, busy ? '保存中...' : '保存'),
+                  ),
                 ),
               ),
             )
           : null,
 
-        // Toast
+        // Toast (@wgq/workbench-ui standard)
         toast
           ? h(
               'div',
-              { className: `au-toast ${toast.type === 'err' ? 'au-toast-err' : 'au-toast-ok'}` },
-              h('span', { className: `au-dot ${toast.type === 'err' ? 'au-dot-err' : 'au-dot-ok'}` }),
+              { className: 'au-toast' },
+              h('span', { className: `au-dot ${toast.type === 'err' ? 'is-err' : 'is-ok'}` }),
               h('span', null, toast.text),
             )
           : null,

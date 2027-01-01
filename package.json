@@ -27,11 +27,12 @@
     "README.md"
   ],
   "scripts": {
+    "sync:ui": "node scripts/sync-ui.mjs",
     "lint:ui": "node scripts/lint-ui.mjs",
     "test": "node scripts/lint-ui.mjs --quiet && node --test tests/*.test.mjs"
   },
   "devDependencies": {
-    "@wgq/workbench-ui": "link:../workbench-ui-kit"
+    "@wgq/workbench-ui": "github:wuguoqiang0820/workbench-ui-kit"
   },
   "dsh": {
     "bundle": {
