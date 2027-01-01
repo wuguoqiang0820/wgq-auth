@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import test from 'node:test';
-import { parseOpenSshConfig, probeTcpBanner } from '../lib/ssh-probe.js';
+import { parseOpenSshConfig, probeTcpBanner, validateOpenSshPublicKey } from '../lib/ssh-probe.js';
 
 test('probeTcpBanner succeeds against SSH banner and rejects non-SSH servers', async () => {
   const sshServer = net.createServer((socket) => {
@@ -32,7 +32,7 @@ test('probeTcpBanner succeeds against SSH banner and rejects non-SSH servers', a
   }
 });
 
-test('parseOpenSshConfig extracts concrete aliases and skips wildcards', () => {
+test('parseOpenSshConfig extracts concrete aliases, ProxyJump, HostKeyAlias and skips wildcards', () => {
   const sample = `
 # comment
 Host *
@@ -42,6 +42,8 @@ Host prod-hk
   HostName 203.0.113.55
   Port 2202
   User ubuntu
+  ProxyJump aliyun-jump
+  HostKeyAlias prod-hk-alias
   IdentityFile ~/.ssh/prod_ed25519
 
 Host dev-box staging-*
@@ -53,20 +55,35 @@ Host dev-box staging-*
   assert.equal(parsed.length, 2);
   assert.deepEqual(parsed[0], {
     name: 'prod-hk',
+    alias: 'prod-hk',
     host: '203.0.113.55',
     port: 2202,
     user: 'ubuntu',
+    proxyJump: 'aliyun-jump',
+    hostKeyAlias: 'prod-hk-alias',
     keyPath: '/home/tester/.ssh/prod_ed25519',
     useAgent: false,
     source: 'ssh-config',
   });
   assert.deepEqual(parsed[1], {
     name: 'dev-box',
+    alias: 'dev-box',
     host: '198.51.100.12',
     port: 22,
     user: 'root',
+    proxyJump: '',
+    hostKeyAlias: '',
     keyPath: '',
     useAgent: true,
     source: 'ssh-config',
   });
+});
+
+test('validateOpenSshPublicKey accepts valid keys and rejects multiline or invalid input', () => {
+  const valid = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockValidBase64KeyPayload1234567890 user@host';
+  assert.equal(validateOpenSshPublicKey(`  ${valid}  `), valid);
+  assert.equal(validateOpenSshPublicKey(''), '');
+  assert.equal(validateOpenSshPublicKey(`${valid}\nssh-ed25519 AAAABBBB`), '');
+  assert.equal(validateOpenSshPublicKey('not-a-key AAAA'), '');
+  assert.equal(validateOpenSshPublicKey('ssh-ed25519 not$base64!'), '');
 });

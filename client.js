@@ -962,6 +962,35 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function quoteShellArg(val) {
+      const s = String(val || '');
+      if (!s) return "''";
+      if (/^[A-Za-z0-9._/@:+=,-]+$/.test(s)) return s;
+      if (s.startsWith('~/')) {
+        const rest = s.slice(2);
+        if (/^[A-Za-z0-9._/@:+=,-]+$/.test(rest)) return s;
+        return `~/'${rest.replace(/'/g, "'\\''")}'`;
+      }
+      return `'${s.replace(/'/g, "'\\''")}'`;
+    }
+
+    function buildSshCliCommand(item) {
+      if (!item) return '';
+      if (item.alias) return `ssh ${quoteShellArg(item.alias)}`;
+      const parts = ['ssh'];
+      const port = Number(item.port) || 22;
+      if (port !== 22) parts.push('-p', String(port));
+      if (item.proxyJump) parts.push('-J', quoteShellArg(item.proxyJump));
+      if (item.hostKeyAlias) parts.push('-o', quoteShellArg(`HostKeyAlias=${item.hostKeyAlias}`));
+      if (item.linkedKeyFilename) {
+        parts.push('-i', quoteShellArg(`~/.ssh/${item.linkedKeyFilename}`));
+      } else if (item.keyPath) {
+        parts.push('-i', quoteShellArg(item.keyPath));
+      }
+      parts.push(quoteShellArg(`${item.user || 'root'}@${item.host}`));
+      return parts.join(' ');
+    }
+
     const SERVICE_PRESETS = [
       { value: 'generic', label: '通用账号 (generic)' },
       { value: 'rustdesk', label: 'RustDesk 远程桌面' },
@@ -975,9 +1004,13 @@ window.__ModuleLoader__.load({
         return {
           id: '',
           name: '',
+          alias: '',
           host: '',
           port: '22',
           user: 'root',
+          proxyJump: '',
+          hostKeyAlias: '',
+          sshKeyId: '',
           password: '',
           privateKey: '',
           keyPath: '',
@@ -986,6 +1019,8 @@ window.__ModuleLoader__.load({
           sudoPassword: '',
           useAgent: false,
           insecureIgnoreHostKey: false,
+          knownHostFingerprint: '',
+          clearKnownHostFingerprint: false,
           tags: '',
           allowedConsumers: '',
           note: '',
@@ -996,6 +1031,7 @@ window.__ModuleLoader__.load({
           clearSudoPassword: false,
           hasPassword: false,
           hasPrivateKey: false,
+          hasInlinePrivateKey: false,
           hasPassphrase: false,
           hasSudoPassword: false,
         };
@@ -1003,9 +1039,13 @@ window.__ModuleLoader__.load({
       return {
         id: item.id,
         name: item.name || '',
+        alias: item.alias || '',
         host: item.host || '',
         port: String(item.port || 22),
         user: item.user || 'root',
+        proxyJump: item.proxyJump || '',
+        hostKeyAlias: item.hostKeyAlias || '',
+        sshKeyId: item.sshKeyId || '',
         password: '',
         privateKey: '',
         keyPath: item.keyPath || '',
@@ -1014,6 +1054,8 @@ window.__ModuleLoader__.load({
         sudoPassword: '',
         useAgent: Boolean(item.useAgent),
         insecureIgnoreHostKey: Boolean(item.insecureIgnoreHostKey),
+        knownHostFingerprint: item.knownHostFingerprint || '',
+        clearKnownHostFingerprint: false,
         tags: (item.tags || []).join(', '),
         allowedConsumers: (item.allowedConsumers || []).join(', '),
         note: item.note || '',
@@ -1024,6 +1066,7 @@ window.__ModuleLoader__.load({
         clearSudoPassword: false,
         hasPassword: Boolean(item.hasPassword),
         hasPrivateKey: Boolean(item.hasPrivateKey),
+        hasInlinePrivateKey: Boolean(item.hasInlinePrivateKey),
         hasPassphrase: Boolean(item.hasPassphrase),
         hasSudoPassword: Boolean(item.hasSudoPassword),
       };
@@ -1194,9 +1237,14 @@ window.__ModuleLoader__.load({
       const [sshKeyModal, setSshKeyModal] = useState(null);
       const [discoverKeysModal, setDiscoverKeysModal] = useState(null);
       const [restoreKeyModal, setRestoreKeyModal] = useState(null);
+      const [syncConfigModal, setSyncConfigModal] = useState(null);
+      const [pushKeyModal, setPushKeyModal] = useState(null);
+      const [genKeyModal, setGenKeyModal] = useState(null);
+      const [bootstrapModal, setBootstrapModal] = useState(null);
       const [accModal, setAccModal] = useState(null);
       const [importModal, setImportModal] = useState(null);
       const [probeLog, setProbeLog] = useState(null);
+      const [batchProbeLog, setBatchProbeLog] = useState(null);
 
       // GitHub Private Repo & Token (Magpie-style) form
       const [ghForm, setGhForm] = useState({
@@ -1366,6 +1414,7 @@ window.__ModuleLoader__.load({
         try {
           await apiFetch('/auth/lock', { method: 'POST', body: '{}' });
           setProbeLog(null);
+          setBatchProbeLog(null);
           notify('ok', '已暂停跨插件凭据注入并清空内存密钥');
           await loadOverview({ silent: true });
         } catch (err) {
@@ -1400,9 +1449,13 @@ window.__ModuleLoader__.load({
         try {
           const payload = {
             name: sshModal.name,
+            alias: sshModal.alias,
             host: sshModal.host,
             port: Number(sshModal.port) || 22,
             user: sshModal.user || 'root',
+            proxyJump: sshModal.proxyJump,
+            hostKeyAlias: sshModal.hostKeyAlias,
+            sshKeyId: sshModal.sshKeyId || '',
             password: sshModal.password,
             privateKey: sshModal.privateKey,
             keyPath: sshModal.keyPath,
@@ -1411,6 +1464,7 @@ window.__ModuleLoader__.load({
             sudoPassword: sshModal.sudoPassword,
             useAgent: sshModal.useAgent,
             insecureIgnoreHostKey: sshModal.insecureIgnoreHostKey,
+            clearKnownHostFingerprint: Boolean(sshModal.clearKnownHostFingerprint),
             tags: sshModal.tags,
             allowedConsumers: sshModal.allowedConsumers,
             note: sshModal.note,
@@ -1443,6 +1497,9 @@ window.__ModuleLoader__.load({
               host: sshModal.host,
               port: Number(sshModal.port) || 22,
               user: sshModal.user || 'root',
+              proxyJump: sshModal.proxyJump,
+              hostKeyAlias: sshModal.hostKeyAlias,
+              sshKeyId: sshModal.sshKeyId || '',
               password: sshModal.password,
               privateKey: sshModal.privateKey,
               keyPath: sshModal.keyPath,
@@ -1464,9 +1521,256 @@ window.__ModuleLoader__.load({
         setBusy(true);
         try {
           const res = await apiFetch(`/ssh/${item.id}/test`, { method: 'POST', body: '{}' });
-          setProbeLog({ title: `${item.name} (${item.user}@${item.host}:${item.port})`, result: res.result });
+          setProbeLog({
+            hostId: item.id,
+            hostKnownFingerprint: res.item?.knownHostFingerprint ?? item.knownHostFingerprint ?? '',
+            title: `${item.name} (${item.user}@${item.host}:${item.port})`,
+            result: res.result,
+          });
           notify(res.result?.ok ? 'ok' : 'err', res.result?.ok ? `连通成功 (${res.result.latencyMs}ms)` : (res.result?.error || '测试失败'));
           await loadOverview({ silent: true });
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const pinHostFingerprint = async (hostId, fingerprint, { clear = false } = {}) => {
+        setBusy(true);
+        try {
+          const res = await apiFetch(`/ssh/${hostId}/pin-fingerprint`, {
+            method: 'POST',
+            body: JSON.stringify({ fingerprint, clear }),
+          });
+          setProbeLog((prev) => (prev && prev.hostId === hostId
+            ? { ...prev, hostKnownFingerprint: res.item?.knownHostFingerprint || '' }
+            : prev));
+          reportWriteSync(clear ? '已清除固定主机指纹' : '已固定主机 SHA256 指纹', res.sync);
+          await loadOverview({ silent: true });
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const testBatchSsh = async (targetList = null) => {
+        const list = Array.isArray(targetList) ? targetList : sshHosts;
+        if (list.length === 0) {
+          notify('err', '当前没有可巡检的 SSH 主机');
+          return;
+        }
+        setBusy(true);
+        try {
+          const ids = list.map((x) => x.id);
+          const res = await apiFetch('/ssh/test-batch', {
+            method: 'POST',
+            body: JSON.stringify({ ids, concurrency: 4 }),
+          });
+          setBatchProbeLog({
+            okCount: res.okCount || 0,
+            failCount: res.failCount || 0,
+            results: Array.isArray(res.results) ? res.results : [],
+          });
+          if (Array.isArray(res.sshHosts)) {
+            setSshHosts(res.sshHosts);
+          }
+          notify(
+            (res.failCount || 0) === 0 ? 'ok' : 'err',
+            `批量巡检完成：通过 ${res.okCount || 0} 台 / 失败 ${res.failCount || 0} 台`,
+          );
+          await loadOverview({ silent: true });
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const openSyncConfigModal = async (initialIds = null) => {
+        const selectedIds = Array.isArray(initialIds) ? initialIds : sshHosts.map((x) => x.id);
+        setBusy(true);
+        try {
+          const res = await apiFetch('/ssh/config-sync/preview', {
+            method: 'POST',
+            body: JSON.stringify({ selectedIds }),
+          });
+          setSyncConfigModal({
+            selectedIds,
+            plan: res.plan,
+            applyResult: null,
+          });
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const refreshSyncConfigPreview = async (nextSelectedIds) => {
+        setBusy(true);
+        try {
+          const res = await apiFetch('/ssh/config-sync/preview', {
+            method: 'POST',
+            body: JSON.stringify({ selectedIds: nextSelectedIds }),
+          });
+          setSyncConfigModal((m) => (m ? { ...m, selectedIds: nextSelectedIds, plan: res.plan, applyResult: null } : null));
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const applySyncConfig = async () => {
+        if (!syncConfigModal) return;
+        setBusy(true);
+        try {
+          const res = await apiFetch('/ssh/config-sync/apply', {
+            method: 'POST',
+            body: JSON.stringify({ selectedIds: syncConfigModal.selectedIds }),
+          });
+          setSyncConfigModal((m) => (m ? { ...m, plan: res.result, applyResult: res.result } : null));
+          notify('ok', `已写入 ~/.ssh/config.d/${res.result?.fileName || '90-wgq-auth.conf'}（${res.result?.entries?.length || 0} 台主机）`);
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const openPushKeyModal = (item) => {
+        const preferredKey = sshKeys.find((k) => k.id === item.sshKeyId) || sshKeys[0] || null;
+        setPushKeyModal({
+          hostItem: item,
+          mode: preferredKey ? 'vault' : 'custom',
+          sshKeyId: preferredKey ? preferredKey.id : '',
+          customPublicKey: '',
+          verifyAfterPush: true,
+          bindKeyAfterPush: true,
+          result: null,
+        });
+      };
+
+      const submitPushKey = async (e) => {
+        e.preventDefault();
+        if (!pushKeyModal) return;
+        setBusy(true);
+        try {
+          const body = pushKeyModal.mode === 'vault'
+            ? {
+                sshKeyId: pushKeyModal.sshKeyId,
+                verifyAfterPush: Boolean(pushKeyModal.verifyAfterPush),
+                bindKeyAfterPush: Boolean(pushKeyModal.bindKeyAfterPush),
+              }
+            : {
+                publicKey: pushKeyModal.customPublicKey.trim(),
+                verifyAfterPush: false,
+                bindKeyAfterPush: false,
+              };
+          const res = await apiFetch(`/ssh/${pushKeyModal.hostItem.id}/push-key`, {
+            method: 'POST',
+            body: JSON.stringify(body),
+          });
+          setPushKeyModal((m) => (m ? { ...m, result: res.result } : null));
+          const statusLabel = res.result?.status === 'already-present' ? '公钥已存在于远端 authorized_keys' : '已推送公钥到远端 authorized_keys';
+          const verifyPart = res.result?.verifiedPublicKeyLogin === true
+            ? '，且公钥免密登录验证通过'
+            : (res.result?.verifiedPublicKeyLogin === false ? `（免密验证失败：${res.result.verifyError || '请检查远端 sshd'}）` : '');
+          reportWriteSync(`${statusLabel}${verifyPart}`, res.sync);
+          await loadOverview({ silent: true });
+        } catch (err) {
+          setPushKeyModal((m) => (m ? { ...m, result: { ok: false, error: err.message } } : null));
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const openGenKeyModal = () => {
+        setGenKeyModal({
+          type: 'ed25519',
+          bits: 4096,
+          filename: 'id_ed25519_wgq',
+          name: '',
+          comment: '',
+          passphrase: '',
+          writeToLocal: true,
+          tags: 'generated',
+          note: '',
+          created: null,
+        });
+      };
+
+      const submitGenKey = async (e) => {
+        e.preventDefault();
+        if (!genKeyModal) return;
+        setBusy(true);
+        try {
+          const res = await apiFetch('/ssh-keys/generate', {
+            method: 'POST',
+            body: JSON.stringify({
+              type: genKeyModal.type,
+              bits: genKeyModal.type === 'rsa' ? Number(genKeyModal.bits) : undefined,
+              filename: genKeyModal.filename.trim(),
+              name: genKeyModal.name.trim() || undefined,
+              comment: genKeyModal.comment.trim() || undefined,
+              passphrase: genKeyModal.passphrase,
+              writeToLocal: Boolean(genKeyModal.writeToLocal),
+              tags: genKeyModal.tags,
+              note: genKeyModal.note.trim() || undefined,
+            }),
+          });
+          setGenKeyModal((m) => (m ? { ...m, passphrase: '', created: { item: res.item, localRestore: res.localRestore } } : null));
+          const localNote = res.localRestore?.status === 'restored'
+            ? `，已写入 ~/.ssh/${res.localRestore.filename} (0600)`
+            : (res.localRestore?.status === 'error' ? `（本机落盘跳过：${res.localRestore.error}）` : '');
+          reportWriteSync(`已生成并加密入库 SSH 密钥「${res.item?.name || genKeyModal.filename}」${localNote}`, res.sync);
+          await loadOverview({ silent: true });
+        } catch (err) {
+          notify('err', err.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const openBootstrapModal = () => {
+        setBootstrapModal({
+          restoreKeys: sshKeys.length > 0,
+          selectedKeyIds: sshKeys.map((k) => k.id),
+          keyRestoreMode: 'safe',
+          syncConfig: sshHosts.length > 0,
+          selectedHostIds: sshHosts.map((h) => h.id),
+          result: null,
+        });
+      };
+
+      const submitBootstrapLocalSsh = async () => {
+        if (!bootstrapModal) return;
+        setBusy(true);
+        try {
+          const res = await apiFetch('/ssh/bootstrap-local', {
+            method: 'POST',
+            body: JSON.stringify({
+              restoreKeys: Boolean(bootstrapModal.restoreKeys && bootstrapModal.selectedKeyIds.length > 0),
+              restoreKeyIds: bootstrapModal.selectedKeyIds,
+              keyRestoreMode: bootstrapModal.keyRestoreMode,
+              syncConfig: Boolean(bootstrapModal.syncConfig && bootstrapModal.selectedHostIds.length > 0),
+              syncHostIds: bootstrapModal.selectedHostIds,
+            }),
+          });
+          setBootstrapModal((m) => (m ? { ...m, result: res.result } : null));
+          const okKeys = (res.result?.keyResults || []).filter((x) => x.ok).length;
+          const totalKeys = (res.result?.keyResults || []).length;
+          const hostCnt = res.result?.configSync?.entries?.length || 0;
+          const hasKeyFailures = totalKeys > 0 && okKeys < totalKeys;
+          notify(
+            hasKeyFailures ? 'err' : 'ok',
+            hasKeyFailures
+              ? `本机 SSH 部分恢复完成：私钥 ${okKeys}/${totalKeys}（存在冲突或跳过，详见报告），同步主机 ${hostCnt} 台`
+              : `本机 SSH 恢复完成：私钥 ${okKeys}/${totalKeys}，同步主机 ${hostCnt} 台`,
+          );
         } catch (err) {
           notify('err', err.message);
         } finally {
@@ -1505,7 +1809,10 @@ window.__ModuleLoader__.load({
         setBusy(true);
         try {
           const res = await apiFetch('/ssh/import-config');
-          const candidates = (res.candidates || []).map((c) => ({ ...c, selected: true }));
+          const candidates = (res.candidates || []).map((c) => ({
+            ...c,
+            selected: !c.alreadyImported && !c.duplicateInConfig,
+          }));
           setImportModal({
             configPath: res.configPath,
             exists: res.exists,
@@ -1522,9 +1829,9 @@ window.__ModuleLoader__.load({
 
       const confirmImportSshConfig = async () => {
         if (!importModal) return;
-        const selected = importModal.candidates.filter((c) => c.selected);
+        const selected = importModal.candidates.filter((c) => c.selected && !c.alreadyImported && !c.duplicateInConfig);
         if (selected.length === 0) {
-          notify('err', '请至少勾选一台主机');
+          notify('err', '请至少勾选一台尚未导入的主机');
           return;
         }
         setBusy(true);
@@ -1538,11 +1845,17 @@ window.__ModuleLoader__.load({
             }),
           });
           setImportModal(null);
+          const importedCnt = (res.imported || []).length;
+          const dupCnt = (res.skippedDuplicates || []).length;
           const keyCnt = (res.backedUpKeys || []).length;
-          const msg = keyCnt > 0
-            ? `已导入 ${(res.imported || []).length} 台 SSH 主机，并加密备份 ${keyCnt} 把私钥`
-            : `已导入 ${(res.imported || []).length} 台 SSH 主机`;
-          reportWriteSync(msg, res.sync);
+          if (importedCnt === 0 && dupCnt > 0) {
+            notify('err', `所选 ${dupCnt} 台主机均已存在相同 SSH 配置，已跳过重复导入`);
+          } else {
+            const parts = [`已导入 ${importedCnt} 台 SSH 主机`];
+            if (keyCnt > 0) parts.push(`加密备份 ${keyCnt} 把私钥`);
+            if (dupCnt > 0) parts.push(`跳过 ${dupCnt} 台重复配置`);
+            reportWriteSync(parts.join('，'), res.sync);
+          }
           await loadOverview({ silent: true });
         } catch (err) {
           notify('err', err.message);
@@ -1657,7 +1970,7 @@ window.__ModuleLoader__.load({
       const openRestoreKeyModal = (kind, item) => {
         const defaultName = kind === 'sshKey'
           ? (item.filename || 'id_ed25519')
-          : ((item.keyPath ? String(item.keyPath).split(/[\\/]/).pop() : '') || `id_${String(item.name || 'host').replace(/[^A-Za-z0-9._-]/g, '_')}`);
+          : (item.linkedKeyFilename || (item.keyPath ? String(item.keyPath).split(/[\\/]/).pop() : '') || `id_${String(item.name || 'host').replace(/[^A-Za-z0-9._-]/g, '_')}`);
         setRestoreKeyModal({
           kind,
           id: item.id,
@@ -2133,7 +2446,7 @@ window.__ModuleLoader__.load({
         const q = sshQuery.trim().toLowerCase();
         if (!q) return sshHosts;
         return sshHosts.filter((x) =>
-          [x.name, x.host, x.user, ...(x.tags || []), x.note].join(' ').toLowerCase().includes(q),
+          [x.name, x.alias, x.host, x.user, x.proxyJump, x.hostKeyAlias, x.linkedKeyName, x.linkedKeyFilename, ...(x.tags || []), x.note].join(' ').toLowerCase().includes(q),
         );
       }, [sshHosts, sshQuery]);
 
@@ -2170,10 +2483,43 @@ window.__ModuleLoader__.load({
           r.error ? `错误详情: ${r.error}` : null,
         ].filter(Boolean);
 
+        const canPin = Boolean(probeLog.hostId && r.fingerprint && probeLog.hostKnownFingerprint !== r.fingerprint);
+        const alreadyPinned = Boolean(probeLog.hostId && r.fingerprint && probeLog.hostKnownFingerprint === r.fingerprint);
+
         return h(TerminalBox, {
           title: probeLog.title,
           content: lines.join('\n'),
-          actions: h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => setProbeLog(null) }, '收起'),
+          actions: h(
+            'div',
+            { className: 'au-actions' },
+            alreadyPinned ? h('span', { className: 'au-badge au-badge-ok' }, '指纹已固定') : null,
+            canPin
+              ? h('button', {
+                  type: 'button',
+                  className: 'au-btn au-btn-primary au-btn-xs',
+                  disabled: busy,
+                  onClick: () => pinHostFingerprint(probeLog.hostId, r.fingerprint),
+                }, '固定此主机指纹')
+              : null,
+            h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => setProbeLog(null) }, '收起'),
+          ),
+        });
+      };
+
+      const renderBatchProbeTerminal = () => {
+        if (!batchProbeLog) return null;
+        const lines = (batchProbeLog.results || []).map((row) => {
+          const r = row.result || {};
+          const tag = r.ok ? 'PASS' : 'FAIL';
+          const detail = r.ok
+            ? `${r.latencyMs ?? '-'}ms · ${r.authMethodUsed || 'ok'}${r.remoteHostname ? ` · ${r.remoteHostname}` : ''}`
+            : `${r.stage || 'error'} · ${r.error || '连接失败'}`;
+          return `[${tag}] ${row.name}${row.alias ? ` (${row.alias})` : ''} · ${row.user}@${row.host}:${row.port} -> ${detail}`;
+        });
+        return h(TerminalBox, {
+          title: `批量巡检结果 · 通过 ${batchProbeLog.okCount} / 失败 ${batchProbeLog.failCount}`,
+          content: lines.join('\n') || '(无结果)',
+          actions: h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => setBatchProbeLog(null) }, '收起'),
         });
       };
 
@@ -2475,7 +2821,7 @@ window.__ModuleLoader__.load({
                     h('input', {
                       type: 'search',
                       className: 'au-input au-search',
-                      placeholder: '搜索名称 / IP / 用户 / 标签...',
+                      placeholder: '搜索名称 / 别名 / IP / 跳板机 / 用户 / 标签...',
                       value: sshQuery,
                       onChange: (e) => setSshQuery(e.target.value),
                     }),
@@ -2483,11 +2829,15 @@ window.__ModuleLoader__.load({
                   h(
                     'div',
                     { className: 'au-actions' },
+                    h('button', { type: 'button', className: 'au-btn', disabled: busy || filteredSsh.length === 0, onClick: () => testBatchSsh(filteredSsh) }, '批量巡检'),
+                    h('button', { type: 'button', className: 'au-btn', disabled: busy || sshHosts.length === 0, onClick: () => openSyncConfigModal() }, '同步到 ~/.ssh/config.d'),
+                    h('button', { type: 'button', className: 'au-btn', disabled: busy || (sshHosts.length === 0 && sshKeys.length === 0), onClick: openBootstrapModal }, '新机一键恢复 SSH'),
                     h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: openImportSshConfig }, '从 ~/.ssh/config 导入'),
                     h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy, onClick: () => setSshModal(emptySshForm()) }, '+ 新增 SSH 主机'),
                   ),
                 ),
                 renderProbeTerminal(),
+                renderBatchProbeTerminal(),
                 filteredSsh.length === 0
                   ? h('div', { className: 'au-empty' }, '暂无 SSH 云服务器记录。点击「新增 SSH 主机」、从本地 ~/.ssh/config（含 config.d/*.conf）导入，或从 GitHub 私有仓库拉取已同步的加密凭据。')
                   : h(
@@ -2503,16 +2853,21 @@ window.__ModuleLoader__.load({
                             'div',
                             { className: 'au-row' },
                             h('span', { className: 'au-strong' }, item.name),
+                            item.alias ? h('span', { className: 'au-badge au-badge-subtle au-mono' }, `ssh ${item.alias}`) : null,
                             item.isDefault ? h('span', { className: 'au-badge au-badge-info' }, '默认') : null,
+                            item.knownHostFingerprint ? h('span', { className: 'au-badge au-badge-ok' }, '指纹已固定') : null,
                             item.lastTestOk === true
                               ? h('span', { className: 'au-badge au-badge-ok' }, h('span', { className: 'au-dot-sm is-ok' }), '连通正常')
                               : (item.lastTestOk === false ? h('span', { className: 'au-badge au-badge-err' }, h('span', { className: 'au-dot-sm is-err' }), '上次测试失败') : null),
                           ),
-                          h('div', { className: 'au-mono au-xs au-muted au-break' }, `${item.user}@${item.host}:${item.port}`),
+                          h('div', { className: 'au-mono au-xs au-muted au-break' }, `${item.user}@${item.host}:${item.port}${item.proxyJump ? `  via  ${item.proxyJump}` : ''}`),
                           h(
                             'div',
                             { className: 'au-chips' },
-                            item.hasPrivateKey ? h('span', { className: 'au-badge au-badge-purple' }, '托管私钥（云同步）') : null,
+                            item.linkedKeyFilename ? h('span', { className: 'au-badge au-badge-purple au-mono' }, `私钥库: ~/.ssh/${item.linkedKeyFilename}`) : null,
+                            item.hasInlinePrivateKey ? h('span', { className: 'au-badge au-badge-purple' }, '托管私钥（云同步）') : null,
+                            item.proxyJump ? h('span', { className: 'au-chip au-mono' }, `跳板: ${item.proxyJump}`) : null,
+                            item.hostKeyAlias ? h('span', { className: 'au-chip au-mono' }, `指纹别名: ${item.hostKeyAlias}`) : null,
                             item.hasKeyPath ? h('span', { className: 'au-chip' }, `密钥: ${item.keyPath}`) : null,
                             item.hasPassword ? h('span', { className: 'au-chip' }, 'SSH 密码') : null,
                             item.hasSudoPassword ? h('span', { className: 'au-chip' }, 'Sudo 密码') : null,
@@ -2530,6 +2885,8 @@ window.__ModuleLoader__.load({
                           'div',
                           { className: 'au-item-ops' },
                           h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => testSavedSsh(item) }, '测试连通'),
+                          h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => copyText(buildSshCliCommand(item), 'SSH 连接命令') }, '复制 ssh'),
+                          h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => openPushKeyModal(item) }, '推送公钥'),
                           item.hasKeyPath && !item.hasPrivateKey
                             ? h('button', { type: 'button', className: 'au-btn au-btn-xs', disabled: busy, onClick: () => captureHostLocalKey(item) }, '读入本机私钥')
                             : null,
@@ -2551,7 +2908,7 @@ window.__ModuleLoader__.load({
                 h(
                   'div',
                   { className: 'au-subcard au-xs au-muted' },
-                  '直接扫描本机 ~/.ssh/ 私钥文件并在 Host 侧完成 AES-256-GCM 强加密同步至 GitHub 私有仓库（浏览器永不接触私钥明文）。换新电脑或应急恢复时可一键落盘到 ~/.ssh/（严格 0600 权限，防误覆盖）。',
+                  '直接扫描本机 ~/.ssh/ 私钥文件或现场生成新密钥对，在 Host 侧完成 AES-256-GCM 强加密同步至 GitHub 私有仓库（浏览器永不接触私钥明文）。换新电脑或应急恢复时可一键落盘到 ~/.ssh/（严格 0600 权限，防误覆盖）。',
                 ),
                 h(
                   'div',
@@ -2570,7 +2927,8 @@ window.__ModuleLoader__.load({
                   h(
                     'div',
                     { className: 'au-actions' },
-                    h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy, onClick: openDiscoverLocalKeys }, '扫描本机 ~/.ssh/ 备份'),
+                    h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy, onClick: openGenKeyModal }, '+ 生成新密钥对'),
+                    h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: openDiscoverLocalKeys }, '扫描本机 ~/.ssh/ 备份'),
                     h('button', { type: 'button', className: 'au-btn', disabled: busy, onClick: () => setSshKeyModal(emptySshKeyForm()) }, '+ 手动录入私钥'),
                   ),
                 ),
@@ -3677,6 +4035,12 @@ window.__ModuleLoader__.load({
                     h(
                       'div',
                       { className: 'au-field' },
+                      h('label', { className: 'au-label' }, '终端短别名 (Host Alias，可选)'),
+                      h('input', { className: 'au-input au-mono', placeholder: '如：aliyun-jump（同步后可直接 ssh aliyun-jump）', value: sshModal.alias, onChange: (e) => setSshModal((m) => ({ ...m, alias: e.target.value })) }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-field' },
                       h('label', { className: 'au-label' }, '服务器 IP / 域名 *'),
                       h('input', { className: 'au-input au-mono', required: true, placeholder: '1.2.3.4 或 example.com', value: sshModal.host, onChange: (e) => setSshModal((m) => ({ ...m, host: e.target.value })) }),
                     ),
@@ -3691,6 +4055,33 @@ window.__ModuleLoader__.load({
                       { className: 'au-field' },
                       h('label', { className: 'au-label' }, 'SSH 用户名'),
                       h('input', { className: 'au-input au-mono', placeholder: 'root', value: sshModal.user, onChange: (e) => setSshModal((m) => ({ ...m, user: e.target.value })) }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-field' },
+                      h('label', { className: 'au-label' }, '跳板机 (ProxyJump，可选)'),
+                      h('input', { className: 'au-input au-mono', placeholder: '如：aliyun-jump 或 root@bastion:22', value: sshModal.proxyJump, onChange: (e) => setSshModal((m) => ({ ...m, proxyJump: e.target.value })) }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-field' },
+                      h('label', { className: 'au-label' }, '主机指纹别名 (HostKeyAlias，可选)'),
+                      h('input', { className: 'au-input au-mono', placeholder: '隧道转发端口防冲突，如 et-redmibook', value: sshModal.hostKeyAlias, onChange: (e) => setSshModal((m) => ({ ...m, hostKeyAlias: e.target.value })) }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-field' },
+                      h('label', { className: 'au-label' }, '关联私钥库（推荐，复用已加密私钥）'),
+                      h(
+                        'select',
+                        {
+                          className: 'au-select',
+                          value: sshModal.sshKeyId,
+                          onChange: (e) => setSshModal((m) => ({ ...m, sshKeyId: e.target.value })),
+                        },
+                        h('option', { value: '' }, '-- 不关联私钥库（使用下方路径或内联私钥） --'),
+                        sshKeys.map((k) => h('option', { key: k.id, value: k.id }, `${k.name} (~/.ssh/${k.filename}${k.keyType ? ` · ${k.keyType}` : ''})`)),
+                      ),
                     ),
                     h(
                       'div',
@@ -3720,13 +4111,26 @@ window.__ModuleLoader__.load({
                       h(
                         'div',
                         { className: 'au-label-row' },
-                        h('label', { className: 'au-label' }, sshModal.hasPrivateKey ? '托管私钥 PEM 内容（已加密保存，留空不变）' : '托管私钥 PEM 内容（可选，直接强加密存入私库）'),
-                        sshModal.hasPrivateKey
+                        h('label', { className: 'au-label' }, sshModal.hasInlinePrivateKey ? '托管内联私钥 PEM（已加密保存，留空不变）' : '托管内联私钥 PEM（可选，若上方已关联私钥库则无需填写）'),
+                        sshModal.hasInlinePrivateKey
                           ? h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: sshModal.clearPrivateKey, onChange: (e) => setSshModal((m) => ({ ...m, clearPrivateKey: e.target.checked })) }), '清空')
                           : null,
                       ),
                       h('textarea', { className: 'au-textarea au-mono', rows: 4, placeholder: '-----BEGIN OPENSSH PRIVATE KEY-----', value: sshModal.privateKey, onChange: (e) => setSshModal((m) => ({ ...m, privateKey: e.target.value })) }),
                     ),
+                    sshModal.knownHostFingerprint
+                      ? h(
+                          'div',
+                          { className: 'au-field au-field-full' },
+                          h(
+                            'div',
+                            { className: 'au-label-row' },
+                            h('label', { className: 'au-label' }, '已固定主机指纹 (SHA256)'),
+                            h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: Boolean(sshModal.clearKnownHostFingerprint), onChange: (e) => setSshModal((m) => ({ ...m, clearKnownHostFingerprint: e.target.checked })) }), '清除固定指纹'),
+                          ),
+                          h('div', { className: 'au-subcard au-mono au-xs au-break' }, sshModal.knownHostFingerprint),
+                        )
+                      : null,
                     h(
                       'div',
                       { className: 'au-field' },
@@ -3814,29 +4218,41 @@ window.__ModuleLoader__.load({
                     : h(
                         'div',
                         { className: 'au-stack' },
-                        importModal.candidates.map((c, idx) => h(
-                          'label',
-                          { key: `${c.name}-${idx}`, className: 'au-item' },
-                          h(
-                            'span',
-                            { className: 'au-check-row' },
-                            h('input', {
-                              type: 'checkbox',
-                              checked: Boolean(c.selected),
-                              onChange: (e) => setImportModal((m) => ({
-                                ...m,
-                                candidates: m.candidates.map((x, i) => (i === idx ? { ...x, selected: e.target.checked } : x)),
-                              })),
-                            }),
-                            h('strong', null, c.name),
-                            h('span', { className: 'au-mono au-xs au-muted' }, `${c.user}@${c.host}:${c.port}`),
-                          ),
-                          c.keyPath
-                            ? h('span', { className: c.keyExists ? 'au-badge au-badge-purple' : 'au-chip' }, c.keyExists ? `${c.keyFilename || c.keyPath} (可加密备份)` : c.keyPath)
-                            : null,
-                        )),
+                        importModal.candidates.map((c, idx) => {
+                          const isDup = Boolean(c.alreadyImported || c.duplicateInConfig);
+                          const dupLabel = c.alreadyImported
+                            ? (c.existingName && c.existingName !== c.name ? `已导入 · ${c.existingName}` : '已导入')
+                            : (c.duplicateOfName ? `配置重复 · 同 ${c.duplicateOfName}` : '配置重复');
+                          return h(
+                            'label',
+                            { key: `${c.name}-${idx}`, className: 'au-item' },
+                            h(
+                              'span',
+                              { className: 'au-check-row' },
+                              h('input', {
+                                type: 'checkbox',
+                                disabled: isDup,
+                                checked: Boolean(c.selected && !isDup),
+                                onChange: (e) => setImportModal((m) => ({
+                                  ...m,
+                                  candidates: m.candidates.map((x, i) => (i === idx ? { ...x, selected: e.target.checked } : x)),
+                                })),
+                              }),
+                              h('strong', null, c.name),
+                              h('span', { className: 'au-mono au-xs au-muted' }, `${c.user}@${c.host}:${c.port}${c.proxyJump ? ` via ${c.proxyJump}` : ''}`),
+                              c.alreadyImported
+                                ? h('span', { className: 'au-badge au-badge-ok' }, dupLabel)
+                                : (c.duplicateInConfig
+                                  ? h('span', { className: 'au-badge au-badge-warn' }, dupLabel)
+                                  : h('span', { className: 'au-badge au-badge-info' }, '可导入')),
+                            ),
+                            c.keyPath
+                              ? h('span', { className: c.keyExists ? 'au-badge au-badge-purple' : 'au-chip' }, c.keyExists ? `${c.keyFilename || c.keyPath} (可加密备份)` : c.keyPath)
+                              : null,
+                          );
+                        }),
                       ),
-                  importModal.candidates.some((c) => c.keyExists)
+                  importModal.candidates.some((c) => !c.alreadyImported && !c.duplicateInConfig && c.keyExists)
                     ? h(
                         'div',
                         { className: 'au-subcard au-stack' },
@@ -3850,7 +4266,18 @@ window.__ModuleLoader__.load({
                     'div',
                     { className: 'au-modal-foot' },
                     h('button', { type: 'button', className: 'au-btn', onClick: () => setImportModal(null) }, '取消'),
-                    h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy || !importModal.candidates.length, onClick: confirmImportSshConfig }, '确认导入选中项'),
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'au-btn au-btn-primary',
+                        disabled: busy || !importModal.candidates.some((c) => c.selected && !c.alreadyImported && !c.duplicateInConfig),
+                        onClick: confirmImportSshConfig,
+                      },
+                      importModal.candidates.some((c) => !c.alreadyImported && !c.duplicateInConfig)
+                        ? `确认导入选中项 (${importModal.candidates.filter((c) => c.selected && !c.alreadyImported && !c.duplicateInConfig).length})`
+                        : '全部已导入',
+                    ),
                   ),
                 ),
               ),
@@ -4049,6 +4476,452 @@ window.__ModuleLoader__.load({
                     restoreKeyModal.conflictMsg
                       ? h('button', { type: 'button', className: 'au-btn au-btn-danger', disabled: busy || !restoreKeyModal.filename.trim(), onClick: () => confirmRestoreKey('backup-overwrite') }, busy ? '恢复中...' : '备份旧文件并覆盖写入')
                       : h('button', { type: 'button', className: 'au-btn au-btn-primary', disabled: busy || !restoreKeyModal.filename.trim(), onClick: () => confirmRestoreKey('safe') }, busy ? '恢复中...' : '安全恢复到 ~/.ssh/'),
+                  ),
+                ),
+              ),
+            )
+          : null,
+
+        // Sync Managed SSH Hosts to ~/.ssh/config.d Modal
+        syncConfigModal
+          ? h(
+              'div',
+              { className: 'au-modal-mask', onClick: (e) => { if (e.target === e.currentTarget) setSyncConfigModal(null); } },
+              h(
+                'div',
+                { className: 'au-modal is-wide' },
+                h(
+                  'div',
+                  { className: 'au-modal-head' },
+                  h('h3', { className: 'au-card-title' }, '反向同步到本机 ~/.ssh/config.d/90-wgq-auth.conf'),
+                  h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => setSyncConfigModal(null) }, '关闭'),
+                ),
+                h(
+                  'div',
+                  { className: 'au-modal-body au-stack' },
+                  h(
+                    'div',
+                    { className: 'au-banner au-banner-ok' },
+                    h(
+                      'div',
+                      { className: 'au-banner-text' },
+                      h('div', { className: 'au-banner-title au-mono' }, syncConfigModal.plan?.targetPath || '~/.ssh/config.d/90-wgq-auth.conf'),
+                      h(
+                        'div',
+                        { className: 'au-sub' },
+                        syncConfigModal.plan?.hasInclude
+                          ? '本机 ~/.ssh/config 已包含 Include ~/.ssh/config.d/*.conf，写入后终端即可直接 ssh <alias>（不会触碰其他手工配置）。'
+                          : '检测到 ~/.ssh/config 尚未配置 Include，执行时将自动备份原文件并在顶部添加 Include ~/.ssh/config.d/*.conf。',
+                      ),
+                    ),
+                  ),
+                  syncConfigModal.plan?.warnings?.length > 0
+                    ? h(
+                        'div',
+                        { className: 'au-banner au-banner-warn' },
+                        h(
+                          'div',
+                          { className: 'au-banner-text' },
+                          h('div', { className: 'au-banner-title' }, `注意事项 (${syncConfigModal.plan.warnings.length})`),
+                          ...syncConfigModal.plan.warnings.map((w, i) => h('div', { key: i, className: 'au-sub' }, `• ${w}`)),
+                        ),
+                      )
+                    : null,
+                  h(
+                    'div',
+                    { className: 'au-stack' },
+                    h('div', { className: 'au-label' }, `选择要写入的 SSH 主机 (${syncConfigModal.selectedIds.length}/${sshHosts.length})`),
+                    h(
+                      'div',
+                      { className: 'au-chips' },
+                      sshHosts.map((item) => {
+                        const checked = syncConfigModal.selectedIds.includes(item.id);
+                        return h(
+                          'label',
+                          { key: item.id, className: 'au-check-row' },
+                          h('input', {
+                            type: 'checkbox',
+                            checked,
+                            disabled: busy,
+                            onChange: (e) => {
+                              const next = e.target.checked
+                                ? [...syncConfigModal.selectedIds, item.id]
+                                : syncConfigModal.selectedIds.filter((id) => id !== item.id);
+                              refreshSyncConfigPreview(next);
+                            },
+                          }),
+                          h('span', { className: 'au-mono' }, item.alias || item.name),
+                        );
+                      }),
+                    ),
+                  ),
+                  h(TerminalBox, {
+                    title: `Dry-Run 预览 · ${syncConfigModal.plan?.fileName || '90-wgq-auth.conf'} (${syncConfigModal.plan?.entries?.length || 0} 台主机)`,
+                    content: syncConfigModal.plan?.renderedContent || '',
+                    tall: true,
+                    actions: h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => copyText(syncConfigModal.plan?.renderedContent || '', 'SSH 配置片段') }, '复制配置'),
+                  }),
+                  syncConfigModal.applyResult
+                    ? h(
+                        'div',
+                        { className: 'au-banner au-banner-ok' },
+                        h(
+                          'div',
+                          { className: 'au-banner-text' },
+                          h('div', { className: 'au-banner-title' }, '已按 0600 权限原子写入本机 SSH 配置'),
+                          h('div', { className: 'au-sub au-mono' }, [
+                            syncConfigModal.applyResult.targetPath,
+                            syncConfigModal.applyResult.targetBackupPath ? `旧配置备份: ${syncConfigModal.applyResult.targetBackupPath}` : '',
+                            syncConfigModal.applyResult.updatedMainConfig ? '已更新 ~/.ssh/config Include 指令' : '',
+                          ].filter(Boolean).join(' · ')),
+                        ),
+                      )
+                    : null,
+                  h(
+                    'div',
+                    { className: 'au-modal-foot' },
+                    h('button', { type: 'button', className: 'au-btn', onClick: () => setSyncConfigModal(null) }, '关闭'),
+                    h('button', {
+                      type: 'button',
+                      className: 'au-btn au-btn-primary',
+                      disabled: busy || syncConfigModal.selectedIds.length === 0,
+                      onClick: applySyncConfig,
+                    }, busy ? '写入中...' : '确认写入 ~/.ssh/config.d/'),
+                  ),
+                ),
+              ),
+            )
+          : null,
+
+        // Push Public Key to Remote authorized_keys Modal
+        pushKeyModal
+          ? h(
+              'div',
+              { className: 'au-modal-mask', onClick: (e) => { if (e.target === e.currentTarget) setPushKeyModal(null); } },
+              h(
+                'form',
+                { className: 'au-modal', onSubmit: submitPushKey },
+                h(
+                  'div',
+                  { className: 'au-modal-head' },
+                  h('h3', { className: 'au-card-title' }, `推送公钥到远端免密 · ${pushKeyModal.hostItem.name}`),
+                  h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => setPushKeyModal(null) }, '关闭'),
+                ),
+                h(
+                  'div',
+                  { className: 'au-modal-body au-stack' },
+                  h('div', { className: 'au-subcard au-mono au-xs' }, `${pushKeyModal.hostItem.user}@${pushKeyModal.hostItem.host}:${pushKeyModal.hostItem.port}${pushKeyModal.hostItem.proxyJump ? ` (via ${pushKeyModal.hostItem.proxyJump})` : ''}`),
+                  h(
+                    'div',
+                    { className: 'au-row' },
+                    h('label', { className: 'au-check-row' }, h('input', { type: 'radio', name: 'push-key-mode', checked: pushKeyModal.mode === 'vault', disabled: sshKeys.length === 0, onChange: () => setPushKeyModal((m) => ({ ...m, mode: 'vault', sshKeyId: m.sshKeyId || sshKeys[0]?.id || '' })) }), `从私钥库选择 (${sshKeys.length})`),
+                    h('label', { className: 'au-check-row' }, h('input', { type: 'radio', name: 'push-key-mode', checked: pushKeyModal.mode === 'custom', onChange: () => setPushKeyModal((m) => ({ ...m, mode: 'custom' })) }), '粘贴自定义 .pub 公钥'),
+                  ),
+                  pushKeyModal.mode === 'vault'
+                    ? h(
+                        'div',
+                        { className: 'au-field' },
+                        h('label', { className: 'au-label' }, '选择要推送公钥的密钥 *'),
+                        h(
+                          'select',
+                          {
+                            className: 'au-select',
+                            required: true,
+                            value: pushKeyModal.sshKeyId,
+                            onChange: (e) => setPushKeyModal((m) => ({ ...m, sshKeyId: e.target.value })),
+                          },
+                          sshKeys.map((k) => h('option', { key: k.id, value: k.id }, `${k.name} (~/.ssh/${k.filename}${k.hasPublicKey ? '' : ' · 需无口令派生'})`)),
+                        ),
+                      )
+                    : h(
+                        'div',
+                        { className: 'au-field' },
+                        h('label', { className: 'au-label' }, 'OpenSSH 单行公钥 (.pub) *'),
+                        h('textarea', {
+                          className: 'au-textarea au-mono',
+                          rows: 3,
+                          required: true,
+                          placeholder: 'ssh-ed25519 AAAA... user@host',
+                          value: pushKeyModal.customPublicKey,
+                          onChange: (e) => setPushKeyModal((m) => ({ ...m, customPublicKey: e.target.value })),
+                        }),
+                      ),
+                  pushKeyModal.mode === 'vault'
+                    ? h(
+                        'div',
+                        { className: 'au-stack' },
+                        h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: Boolean(pushKeyModal.verifyAfterPush), onChange: (e) => setPushKeyModal((m) => ({ ...m, verifyAfterPush: e.target.checked })) }), '推送后自动验证公钥免密登录'),
+                        h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: Boolean(pushKeyModal.bindKeyAfterPush), onChange: (e) => setPushKeyModal((m) => ({ ...m, bindKeyAfterPush: e.target.checked })) }), '推送成功后将该私钥自动绑定到此主机（sshKeyId）'),
+                      )
+                    : null,
+                  pushKeyModal.result
+                    ? h(
+                        'div',
+                        { className: `au-banner ${pushKeyModal.result.ok ? 'au-banner-ok' : 'au-banner-err'}` },
+                        h(
+                          'div',
+                          { className: 'au-banner-text' },
+                          h(
+                            'div',
+                            { className: 'au-banner-title' },
+                            pushKeyModal.result.ok
+                              ? (pushKeyModal.result.status === 'already-present'
+                                ? '远端 authorized_keys 已包含该公钥（幂等跳过）'
+                                : '已安全写入远端 ~/.ssh/authorized_keys (0600)')
+                              : '公钥推送失败',
+                          ),
+                          h(
+                            'div',
+                            { className: 'au-sub' },
+                            pushKeyModal.result.ok
+                              ? [
+                                  pushKeyModal.result.authMethodUsed ? `登录方式: ${pushKeyModal.result.authMethodUsed}` : '',
+                                  pushKeyModal.result.verifiedPublicKeyLogin === true ? '免密登录验证: PASS' : (pushKeyModal.result.verifiedPublicKeyLogin === false ? `免密验证失败: ${pushKeyModal.result.verifyError}` : ''),
+                                  pushKeyModal.result.boundSshKeyId ? '已绑定主机私钥库' : '',
+                                ].filter(Boolean).join(' · ')
+                              : (pushKeyModal.result.error || '请检查网络连通性或当前主机凭据'),
+                          ),
+                        ),
+                      )
+                    : null,
+                  h(
+                    'div',
+                    { className: 'au-modal-foot' },
+                    h('button', { type: 'button', className: 'au-btn', onClick: () => setPushKeyModal(null) }, '关闭'),
+                    h('button', {
+                      type: 'submit',
+                      className: 'au-btn au-btn-primary',
+                      disabled: busy || (pushKeyModal.mode === 'vault' ? !pushKeyModal.sshKeyId : !pushKeyModal.customPublicKey.trim()),
+                    }, busy ? '推送中...' : '一键推送公钥'),
+                  ),
+                ),
+              ),
+            )
+          : null,
+
+        // Generate New SSH Keypair Modal
+        genKeyModal
+          ? h(
+              'div',
+              { className: 'au-modal-mask', onClick: (e) => { if (e.target === e.currentTarget) setGenKeyModal(null); } },
+              h(
+                'form',
+                { className: 'au-modal is-wide', onSubmit: submitGenKey },
+                h(
+                  'div',
+                  { className: 'au-modal-head' },
+                  h('h3', { className: 'au-card-title' }, '生成新 SSH 密钥对（自动加密入库并同步）'),
+                  h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => setGenKeyModal(null) }, '关闭'),
+                ),
+                h(
+                  'div',
+                  { className: 'au-modal-body au-stack' },
+                  h(
+                    'div',
+                    { className: 'au-grid-2' },
+                    h(
+                      'div',
+                      { className: 'au-field' },
+                      h('label', { className: 'au-label' }, '密钥算法'),
+                      h(
+                        'select',
+                        {
+                          className: 'au-select',
+                          value: genKeyModal.type === 'rsa' ? `rsa-${genKeyModal.bits}` : 'ed25519',
+                          onChange: (e) => {
+                            const v = e.target.value;
+                            if (v === 'ed25519') {
+                              setGenKeyModal((m) => ({ ...m, type: 'ed25519', bits: 256, filename: m.filename === 'id_rsa_wgq' ? 'id_ed25519_wgq' : m.filename }));
+                            } else {
+                              const bits = Number(v.split('-')[1]) || 4096;
+                              setGenKeyModal((m) => ({ ...m, type: 'rsa', bits, filename: m.filename === 'id_ed25519_wgq' ? 'id_rsa_wgq' : m.filename }));
+                            }
+                          },
+                        },
+                        h('option', { value: 'ed25519' }, 'Ed25519（推荐，高安全且连接快）'),
+                        h('option', { value: 'rsa-4096' }, 'RSA 4096 位（兼容旧版 sshd）'),
+                        h('option', { value: 'rsa-2048' }, 'RSA 2048 位'),
+                      ),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-field' },
+                      h('label', { className: 'au-label' }, '文件名（位于 ~/.ssh/ 下）*'),
+                      h('input', { className: 'au-input au-mono', required: true, placeholder: 'id_ed25519_wgq', value: genKeyModal.filename, onChange: (e) => setGenKeyModal((m) => ({ ...m, filename: e.target.value })) }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-field' },
+                      h('label', { className: 'au-label' }, '显示名称（可选）'),
+                      h('input', { className: 'au-input', placeholder: '如：生产服务器专用 Ed25519', value: genKeyModal.name, onChange: (e) => setGenKeyModal((m) => ({ ...m, name: e.target.value })) }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-field' },
+                      h('label', { className: 'au-label' }, '公钥注释 Comment（可选）'),
+                      h('input', { className: 'au-input au-mono', placeholder: '留空默认 wgq-auth@主机名', value: genKeyModal.comment, onChange: (e) => setGenKeyModal((m) => ({ ...m, comment: e.target.value })) }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-field' },
+                      h('label', { className: 'au-label' }, '私钥保护口令 Passphrase（可选）'),
+                      h('input', { type: 'password', className: 'au-input', placeholder: '留空生成无口令私钥（便于自动登录）', value: genKeyModal.passphrase, onChange: (e) => setGenKeyModal((m) => ({ ...m, passphrase: e.target.value })) }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'au-field' },
+                      h('label', { className: 'au-label' }, '标签（逗号分隔）'),
+                      h('input', { className: 'au-input', placeholder: 'generated, prod', value: genKeyModal.tags, onChange: (e) => setGenKeyModal((m) => ({ ...m, tags: e.target.value })) }),
+                    ),
+                  ),
+                  h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: Boolean(genKeyModal.writeToLocal), onChange: (e) => setGenKeyModal((m) => ({ ...m, writeToLocal: e.target.checked })) }), '同时按严格 0600 权限写入本机 ~/.ssh/（含配套 .pub 公钥，遇同名冲突自动跳过不覆盖）'),
+                  genKeyModal.created
+                    ? h(
+                        'div',
+                        { className: 'au-stack' },
+                        h(
+                          'div',
+                          { className: 'au-banner au-banner-ok' },
+                          h(
+                            'div',
+                            { className: 'au-banner-text' },
+                            h('div', { className: 'au-banner-title' }, `已生成并加密入库：${genKeyModal.created.item?.name}`),
+                            h('div', { className: 'au-sub au-mono' }, `指纹: ${genKeyModal.created.item?.fingerprint || '-'}${genKeyModal.created.localRestore?.path ? ` · 已写入 ${genKeyModal.created.localRestore.path}` : ''}`),
+                          ),
+                        ),
+                        genKeyModal.created.item?.publicKey
+                          ? h(TerminalBox, {
+                              title: `已生成公钥 (${genKeyModal.created.item.filename}.pub)`,
+                              content: genKeyModal.created.item.publicKey,
+                              actions: h('button', { type: 'button', className: 'au-btn au-btn-primary au-btn-xs', onClick: () => copyText(genKeyModal.created.item.publicKey, '新生成的 SSH 公钥') }, '复制公钥'),
+                            })
+                          : null,
+                      )
+                    : null,
+                  h(
+                    'div',
+                    { className: 'au-modal-foot' },
+                    h('button', { type: 'button', className: 'au-btn', onClick: () => setGenKeyModal(null) }, '关闭'),
+                    h('button', { type: 'submit', className: 'au-btn au-btn-primary', disabled: busy || !genKeyModal.filename.trim() }, busy ? '生成中...' : '生成并强加密入库'),
+                  ),
+                ),
+              ),
+            )
+          : null,
+
+        // New-Machine One-Click SSH Bootstrap Modal
+        bootstrapModal
+          ? h(
+              'div',
+              { className: 'au-modal-mask', onClick: (e) => { if (e.target === e.currentTarget) setBootstrapModal(null); } },
+              h(
+                'div',
+                { className: 'au-modal is-wide' },
+                h(
+                  'div',
+                  { className: 'au-modal-head' },
+                  h('h3', { className: 'au-card-title' }, '新机一键恢复本机 SSH 环境'),
+                  h('button', { type: 'button', className: 'au-btn au-btn-ghost au-btn-xs', onClick: () => setBootstrapModal(null) }, '关闭'),
+                ),
+                h(
+                  'div',
+                  { className: 'au-modal-body au-stack' },
+                  h('div', { className: 'au-subcard au-xs au-muted' }, '组合执行：① 将加密备份的 SSH 私钥批量落盘到 ~/.ssh/（0600 权限 + .pub 公钥）；② 渲染所有托管主机到 ~/.ssh/config.d/90-wgq-auth.conf 并自动在 ~/.ssh/config 添加 Include。'),
+                  h(
+                    'div',
+                    { className: 'au-subcard au-stack' },
+                    h(
+                      'div',
+                      { className: 'au-row au-between' },
+                      h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: Boolean(bootstrapModal.restoreKeys), disabled: sshKeys.length === 0, onChange: (e) => setBootstrapModal((m) => ({ ...m, restoreKeys: e.target.checked })) }), h('strong', null, `① 恢复加密私钥到 ~/.ssh/ (${bootstrapModal.selectedKeyIds.length}/${sshKeys.length})`)),
+                      h(
+                        'select',
+                        {
+                          className: 'au-select au-select-compact',
+                          disabled: !bootstrapModal.restoreKeys,
+                          value: bootstrapModal.keyRestoreMode,
+                          onChange: (e) => setBootstrapModal((m) => ({ ...m, keyRestoreMode: e.target.value })),
+                        },
+                        h('option', { value: 'safe' }, '安全模式（同名不同私钥时跳过）'),
+                        h('option', { value: 'backup-overwrite' }, '冲突时备份旧文件并覆盖'),
+                      ),
+                    ),
+                    bootstrapModal.restoreKeys && sshKeys.length > 0
+                      ? h(
+                          'div',
+                          { className: 'au-chips' },
+                          sshKeys.map((k) => {
+                            const checked = bootstrapModal.selectedKeyIds.includes(k.id);
+                            return h(
+                              'label',
+                              { key: k.id, className: 'au-check-row' },
+                              h('input', {
+                                type: 'checkbox',
+                                checked,
+                                onChange: (e) => setBootstrapModal((m) => ({
+                                  ...m,
+                                  selectedKeyIds: e.target.checked
+                                    ? [...m.selectedKeyIds, k.id]
+                                    : m.selectedKeyIds.filter((id) => id !== k.id),
+                                })),
+                              }),
+                              h('span', { className: 'au-mono' }, k.filename),
+                            );
+                          }),
+                        )
+                      : null,
+                  ),
+                  h(
+                    'div',
+                    { className: 'au-subcard au-stack' },
+                    h('label', { className: 'au-check-row' }, h('input', { type: 'checkbox', checked: Boolean(bootstrapModal.syncConfig), disabled: sshHosts.length === 0, onChange: (e) => setBootstrapModal((m) => ({ ...m, syncConfig: e.target.checked })) }), h('strong', null, `② 写入 ~/.ssh/config.d/90-wgq-auth.conf (${bootstrapModal.selectedHostIds.length}/${sshHosts.length})`)),
+                    bootstrapModal.syncConfig && sshHosts.length > 0
+                      ? h(
+                          'div',
+                          { className: 'au-chips' },
+                          sshHosts.map((item) => {
+                            const checked = bootstrapModal.selectedHostIds.includes(item.id);
+                            return h(
+                              'label',
+                              { key: item.id, className: 'au-check-row' },
+                              h('input', {
+                                type: 'checkbox',
+                                checked,
+                                onChange: (e) => setBootstrapModal((m) => ({
+                                  ...m,
+                                  selectedHostIds: e.target.checked
+                                    ? [...m.selectedHostIds, item.id]
+                                    : m.selectedHostIds.filter((id) => id !== item.id),
+                                })),
+                              }),
+                              h('span', { className: 'au-mono' }, item.alias || item.name),
+                            );
+                          }),
+                        )
+                      : null,
+                  ),
+                  bootstrapModal.result
+                    ? h(TerminalBox, {
+                        title: '一键恢复执行报告',
+                        content: [
+                          ...(bootstrapModal.result.keyResults || []).map((k) => `[KEY ${k.ok ? 'OK' : 'SKIP'}] ~/.ssh/${k.filename} -> ${k.ok ? (k.status || 'restored') : k.error}`),
+                          bootstrapModal.result.configSync
+                            ? `[CONFIG OK] ${bootstrapModal.result.configSync.targetPath} (${bootstrapModal.result.configSync.entries?.length || 0} 台主机)${bootstrapModal.result.configSync.updatedMainConfig ? ' · 已补充 ~/.ssh/config Include' : ''}`
+                            : null,
+                          ...((bootstrapModal.result.configSync?.warnings || []).map((w) => `[WARN] ${w}`)),
+                        ].filter(Boolean).join('\n'),
+                      })
+                    : null,
+                  h(
+                    'div',
+                    { className: 'au-modal-foot' },
+                    h('button', { type: 'button', className: 'au-btn', onClick: () => setBootstrapModal(null) }, '关闭'),
+                    h('button', {
+                      type: 'button',
+                      className: 'au-btn au-btn-primary',
+                      disabled: busy || ((!bootstrapModal.restoreKeys || bootstrapModal.selectedKeyIds.length === 0) && (!bootstrapModal.syncConfig || bootstrapModal.selectedHostIds.length === 0)),
+                      onClick: submitBootstrapLocalSsh,
+                    }, busy ? '恢复中...' : '立即执行一键恢复'),
                   ),
                 ),
               ),

@@ -455,3 +455,157 @@ test('Security & batch regression: blocks arbitrary path bypass, rejects symlink
     fs.rmSync(outsideDir, { recursive: true, force: true });
   }
 });
+
+test('SSH config import & manual creation prevent duplicate SSH hosts while allowing distinct multi-key identities', async () => {
+  const home = makeTempDir('wgq-auth-ssh-dup-');
+  const dataDir = path.join(home, '.dsh-auth');
+  const remoteFiles = new Map();
+  let pushCount = 0;
+
+  const baseGh = makeMockGitHubDeps(remoteFiles);
+  const countingGh = {
+    ...baseGh,
+    async pushEncryptedVault(args) {
+      pushCount += 1;
+      return baseGh.pushEncryptedVault(args);
+    },
+  };
+
+  const workKey = generateTestEd25519Key(home, 'id_work');
+  const personalKey = generateTestEd25519Key(home, 'id_personal');
+
+  const mgr = new VaultSessionManager({
+    dataDir,
+    homeDir: home,
+    kdfParams: FAST_KDF,
+    githubDeps: countingGh,
+  });
+  const svc = createWgqAuthService(mgr);
+  const api = createAuthApiHandler({}, mgr, svc);
+
+  try {
+    await mgr.ensureReady();
+    await mgr.configureGitHub({
+      repoUrl: 'github://alice/dsh-vault',
+      token: 'github_pat_TestToken1234567890',
+      passphrase: 'VaultStrongPass#2026',
+      branch: 'main',
+    });
+
+    // Write ~/.ssh/config with:
+    // - aliyun-jump & aliyun-jump-dup pointing to exact same user@host:port + keyPath
+    // - github-work & github-personal pointing to git@github.com:22 with DISTINCT keyPaths (must be allowed)
+    fs.writeFileSync(
+      path.join(workKey.sshDir, 'config'),
+      [
+        'Host aliyun-jump',
+        '  HostName 120.24.179.52',
+        '  User root',
+        '  Port 22',
+        '  IdentityFile ~/.ssh/id_work',
+        'Host aliyun-jump-dup',
+        '  HostName 120.24.179.52',
+        '  User root',
+        '  Port 22',
+        '  IdentityFile ~/.ssh/id_work',
+        'Host github-work',
+        '  HostName github.com',
+        '  User git',
+        '  IdentityFile ~/.ssh/id_work',
+        'Host github-personal',
+        '  HostName github.com',
+        '  User git',
+        '  IdentityFile ~/.ssh/id_personal',
+      ].join('\n'),
+    );
+
+    // 1. Initial GET /ssh/import-config marks intra-config duplicate
+    const disc1 = await invokeApi(api, 'GET', '/ssh/import-config');
+    assert.equal(disc1.statusCode, 200);
+    const cJump = disc1.json.candidates.find((c) => c.name === 'aliyun-jump');
+    const cJumpDup = disc1.json.candidates.find((c) => c.name === 'aliyun-jump-dup');
+    const cGhWork = disc1.json.candidates.find((c) => c.name === 'github-work');
+    const cGhPersonal = disc1.json.candidates.find((c) => c.name === 'github-personal');
+    assert.equal(cJump.alreadyImported, false);
+    assert.equal(cJump.duplicateInConfig, false);
+    assert.equal(cJumpDup.alreadyImported, false);
+    assert.equal(cJumpDup.duplicateInConfig, true);
+    assert.equal(cJumpDup.duplicateOfName, 'aliyun-jump');
+    assert.equal(cGhWork.duplicateInConfig, false);
+    assert.equal(cGhPersonal.duplicateInConfig, false);
+
+    // 2. Submitting ALL candidates (including duplicate) imports 3 unique hosts and skips 1 duplicate
+    const pushesBefore1 = pushCount;
+    const imp1 = await invokeApi(api, 'POST', '/ssh/import-config', {
+      items: disc1.json.candidates,
+      importKeyContent: false,
+    });
+    assert.equal(imp1.statusCode, 200);
+    assert.equal(imp1.json.imported.length, 3);
+    assert.equal(imp1.json.skippedDuplicates.length, 1);
+    assert.equal(imp1.json.skippedDuplicates[0].name, 'aliyun-jump-dup');
+    assert.equal(pushCount - pushesBefore1, 1);
+
+    // 3. Rename aliyun-jump in vault (and use ~ path) -> GET /ssh/import-config STILL flags it as alreadyImported
+    const jumpId = imp1.json.imported.find((h) => h.name === 'aliyun-jump').id;
+    const renamed = await invokeApi(api, 'PATCH', `/ssh/${jumpId}`, {
+      name: '阿里云跳板机',
+      keyPath: '~/.ssh/id_work',
+    });
+    assert.equal(renamed.statusCode, 200);
+
+    const disc2 = await invokeApi(api, 'GET', '/ssh/import-config');
+    assert.equal(disc2.statusCode, 200);
+    for (const c of disc2.json.candidates) {
+      assert.equal(c.alreadyImported, true, `${c.name} must be marked alreadyImported`);
+    }
+    assert.equal(disc2.json.candidates.find((c) => c.name === 'aliyun-jump').existingName, '阿里云跳板机');
+
+    // 4. Re-importing all already-imported candidates skips ALL and triggers ZERO GitHub pushes
+    const pushesBefore2 = pushCount;
+    const imp2 = await invokeApi(api, 'POST', '/ssh/import-config', {
+      items: disc2.json.candidates,
+      importKeyContent: true,
+    });
+    assert.equal(imp2.statusCode, 200);
+    assert.equal(imp2.json.imported.length, 0);
+    assert.equal(imp2.json.skippedDuplicates.length, 4);
+    assert.equal(imp2.json.sync.attempted, false);
+    assert.equal(pushCount - pushesBefore2, 0);
+
+    // 5. Manual POST /ssh rejects duplicate config with 409 AUTH_SSH_DUPLICATE
+    const manualDup = await invokeApi(api, 'POST', '/ssh', {
+      name: 'another-alias',
+      host: '120.24.179.52',
+      port: 22,
+      user: 'root',
+      keyPath: workKey.keyPath,
+    });
+    assert.equal(manualDup.statusCode, 409);
+    assert.equal(manualDup.json.code, 'AUTH_SSH_DUPLICATE');
+
+    // 6. Updating an existing host to collide with another host rejects with 409, while self-edit succeeds
+    const ghWorkId = imp1.json.imported.find((h) => h.name === 'github-work').id;
+    const collidePatch = await invokeApi(api, 'PATCH', `/ssh/${ghWorkId}`, {
+      host: '120.24.179.52',
+      user: 'root',
+      port: 22,
+      keyPath: '~/.ssh/id_work',
+    });
+    assert.equal(collidePatch.statusCode, 409);
+    assert.equal(collidePatch.json.code, 'AUTH_SSH_DUPLICATE');
+
+    const selfPatch = await invokeApi(api, 'PATCH', `/ssh/${ghWorkId}`, {
+      note: 'Updated work github identity',
+    });
+    assert.equal(selfPatch.statusCode, 200);
+
+    // Final vault still has exactly 3 SSH hosts (zero duplicates!)
+    const listRes = await invokeApi(api, 'GET', '/ssh');
+    assert.equal(listRes.json.sshHosts.length, 3);
+  } finally {
+    mgr.dispose();
+    fs.rmSync(home, { recursive: true, force: true });
+    assert.ok(personalKey.keyPath);
+  }
+});

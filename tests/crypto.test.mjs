@@ -28,7 +28,7 @@ test('v2 encrypt/decrypt roundtrip with HKDF-SHA256 + AES-256-GCM and tamper det
   const key = await deriveKey('SuperSecret#1234', salt, FAST_KDF);
   const wrongKey = await deriveKey('WrongPassword#99', salt, FAST_KDF);
 
-  const payload = { schemaVersion: 2, revision: 3, sshHosts: [{ id: '1', password: 'p1' }], accounts: [] };
+  const payload = { schemaVersion: 2, revision: 3, sshHosts: [{ id: '1', password: 'SecretPassValue#99' }], accounts: [] };
   const env = encryptVaultPayload(payload, key, {
     saltBuf: salt,
     kdf: FAST_KDF,
@@ -38,7 +38,7 @@ test('v2 encrypt/decrypt roundtrip with HKDF-SHA256 + AES-256-GCM and tamper det
   assert.equal(env.format, VAULT_FORMAT);
   assert.equal(env.version, VAULT_ENVELOPE_VERSION);
   assert.equal(env.keyWrap.alg, 'hkdf-sha256');
-  assert.equal(JSON.stringify(env).includes('p1'), false);
+  assert.equal(JSON.stringify(env).includes('SecretPassValue#99'), false);
 
   const out = decryptVaultPayload(env, key);
   assert.deepEqual(out, payload);
